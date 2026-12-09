@@ -62,6 +62,9 @@ def splitRingWord {S : Type*} {L k n : ℕ} [NeZero L]
   left_inv w := by
     funext x
     obtain ⟨i,rfl⟩ := (splitRingIndex hL t).surjective x
+    change Sum.elim (fun j => w (ringWindow t j))
+      (fun j => w (t+((k+j.val:ℕ):ZMod L)))
+      ((splitRingIndex hL t).symm (splitRingIndex hL t i)) = _
     rw [Equiv.symm_apply_apply]
     cases i <;> rfl
   right_inv uv := by
@@ -119,7 +122,10 @@ theorem physicalDefect_transform {S : Type*} [Fintype S]
         ∑ a : Fin k → S, ∑ b : Fin n → S,
           (U a * V b) * (D a * B b).trace := by
     simp only [Matrix.mulVec, dotProduct, tensorLift]
-    rw [← Fintype.sum_prod_type]
+    let F : (Fin k → S) × (Fin n → S) → ℂ := fun p =>
+      (U p.1 * V p.2) * (D p.1 * B p.2).trace
+    change _ = ∑ a : Fin k → S, ∑ b : Fin n → S, F (a,b)
+    rw [← Fintype.sum_prod_type F]
     refine Fintype.sum_equiv (splitRingWord (S := S) hL t) _ _ ?_
     intro x
     rw [splitRingProduct hL t]
@@ -165,6 +171,7 @@ theorem canonical_clean_product_eq {L : ℕ} (b : ZMod L → BlockAlphabet)
     congr 1
     rw [← ih (t+1)]
     congr 1
+    apply congrArg List.ofFn
     funext i
     simp [Nat.cast_add, add_comm, add_left_comm, add_assoc]
 
@@ -179,6 +186,7 @@ theorem canonical_physicalDefect_eq {L k q : ℕ}
       cleanBlockProduct b (t+(k : ZMod L)) (q+1) := by
     rw [← canonical_clean_product_eq]
     congr 1
+    apply congrArg List.ofFn
     funext i
     simp [Nat.cast_add,add_assoc]
   rw [he]
@@ -258,7 +266,7 @@ theorem changeRows_mul_inverse {A : Type*} [Fintype A] [DecidableEq A]
       simp [map_sum, map_smul, Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
     _ = (1 : Matrix A A ℂ) a b := by
       rw [hexpand, e.apply_symm_apply]
-      simp [Pi.single_apply, Matrix.one_apply]
+      simp [Pi.single_apply, Matrix.one_apply, eq_comm]
 
 /-- The exact blocked defect theorem applies to the physical AKLT tensor
 for every complex coherent parameter, including degenerate parameters. -/
