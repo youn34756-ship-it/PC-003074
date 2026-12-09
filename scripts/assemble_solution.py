@@ -11,7 +11,7 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 MODULES = [
-    "QuotientCore", "TensorCore", "OperatorCore", "PairingCore",
+    "OperatorCore", "QuotientCore", "TensorCore", "PairingCore",
     "CoherentCore", "WindowCore", "BondCore", "PhysicalDefectCore",
     "OperatorStability", "RingMPSCore", "LocalScalarCore",
     "GlobalScalarCore", "FinalAssembly",
@@ -26,8 +26,11 @@ def main():
         src = re.sub(r"^import [^\n]+\n", "", src, flags=re.M)
         # Keep each module's open namespaces and scoped options local.
         # OperatorCore already closes its noncomputable section.
-        close = "\nend\n" if name != "OperatorCore" else ""
-        parts.append("\n/- Development module: " + name + " -/\nsection\n" + src + close + "\nend\n")
+        if name == "OperatorCore":
+            # Elaborate the registered constants before any auxiliary declarations.
+            parts.append(src)
+        else:
+            parts.append("\n/- Development module: " + name + " -/\nsection\n" + src + "\nend\n\nend\n")
     result = "\n".join(parts)
     if len(result.encode("utf-8")) > 2_000_000:
         raise SystemExit("Solution exceeds the registered size limit")
