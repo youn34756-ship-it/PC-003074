@@ -51,7 +51,6 @@ theorem ringInsert_basis {S : Type*} {r L : ℕ} [NeZero L]
   change (∏ i : Fin r, J (w (ringWindow t i)) (a i)) *
     (∏ x : ZMod L, if P x then (1 : ℂ) else J (w x) base) = _
   rw [hin, hout, Finset.prod_filter_mul_prod_filter_not]
-  rfl
 
 /-- Expanding the local vector in a product basis commutes exactly with
 insertion, including wrapped windows. -/
@@ -145,7 +144,8 @@ theorem ringTranslate_kernel {S : Type*} [Fintype S] [DecidableEq S]
         (ringTranslate (L := L) (fun x => J x base) h)).1 he
       intro w
       exact congrFun hh' w
-  exact hz.trans (ringPattern_sum_kernel base hr c)
+  apply hz.trans
+  convert ringPattern_sum_kernel base hr c using 1 <;> congr 1
 
 end PC003074
 
