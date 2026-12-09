@@ -529,7 +529,11 @@ theorem ringPattern_count {S : Type*} {r L : ℕ} [NeZero L]
   push_cast
   refine Fintype.sum_equiv (Equiv.neg _) _ _ ?_
   intro t
-  simp [ringPattern, eq_comm]
+  by_cases he : w = cycleShift (-t) (ringPad base a)
+  · have he' := he.symm
+    simp [ringPattern, he, he']
+  · have he' := Ne.symm he
+    simp [ringPattern, he, he']
 
 open scoped Classical in
 /-- Exact stable kernel criterion for a cyclic sum of arbitrary local
