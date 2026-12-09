@@ -44,10 +44,14 @@ theorem leftTransfer_entries (z : ℝ) (X : VirtualMat) :
       !![X 0 0 + (1 + (z : ℂ)^2) * X 1 1,
         -X 0 1 - 2 * (z : ℂ) * X 1 0;
         -X 1 0 - 2 * (z : ℂ) * X 0 1, X 1 1 + 4 * X 0 0] := by
+  have htwo : (starRingEnd ℂ) 2 = 2 := by
+    calc
+      (starRingEnd ℂ) 2 = (starRingEnd ℂ) (1+1) := by norm_num
+      _ = 2 := by rw [map_add, map_one]; norm_num
   ext i j
   fin_cases i <;> fin_cases j <;>
     simp [leftTransfer, aPlus, aZero, aMinus, Matrix.mul_apply,
-      Matrix.conjTranspose_apply, Fin.sum_univ_two] <;> norm_num <;> ring
+      Matrix.conjTranspose_apply, Fin.sum_univ_two, htwo] <;> ring
 
 def blockTransfer (z : ℝ) (X : VirtualMat) : VirtualMat :=
   leftTransfer (-z) (leftTransfer z X)
@@ -81,7 +85,7 @@ theorem metricPlus_eigen (z : ℝ) :
   rw [leftTransfer_entries]
   ext i j
   fin_cases i <;> fin_cases j <;> simp [metricPlus] <;>
-    push_cast <;> first | ring | linear_combination 2 * h
+    push_cast <;> ring_nf <;> rw [h] <;> ring
 
 theorem metricMinus_eigen (z : ℝ) :
     leftTransfer z (metricMinus z) =
@@ -92,7 +96,7 @@ theorem metricMinus_eigen (z : ℝ) :
   rw [leftTransfer_entries]
   ext i j
   fin_cases i <;> fin_cases j <;> simp [metricMinus] <;>
-    push_cast <;> first | ring | linear_combination -2 * h
+    push_cast <;> ring_nf <;> rw [h] <;> ring
 
 theorem offDiagonal_block_eigen (z : ℝ) (X : VirtualMat) :
     blockTransfer z (offDiagonal X) =
