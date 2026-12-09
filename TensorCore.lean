@@ -459,3 +459,79 @@ end PC003074
 #print axioms PC003074.physicalBlock_surjective
 #print axioms PC003074.canonicalBlock_surjective
 #print axioms PC003074.physicalBlock_canonicalize
+
+
+namespace PC003074
+
+/-- The active virtual vector corresponding to a physical leg. -/
+def leg (a : Fin 3) (i : Fin 2) : ℂ :=
+  if a.val = i.val then 1 else 0
+
+def outer (u v : Fin 2 → ℂ) : VirtualMat := fun i j => u i * v j
+
+def bond (b a : Fin 3) : ℂ := ∑ i : Fin 2, leg b i * leg a i
+
+theorem canonicalBlock_outer (a : BlockAlphabet) :
+    canonicalBlock a = outer (leg a.1) (leg a.2) := by
+  ext i j
+  by_cases hi : a.1.val = i.val <;> by_cases hj : a.2.val = j.val <;>
+    simp [canonicalBlock, outer, leg, hi, hj]
+
+theorem outer_mul_scaled (u v x y : Fin 2 → ℂ) (c : ℂ) :
+    outer u v * (c • outer x y) =
+      (c * ∑ i : Fin 2, v i * x i) • outer u y := by
+  ext i j
+  simp [outer, Matrix.mul_apply, Fin.sum_univ_two]
+  ring
+
+/-- The internal clean bonds of a list of blocked sites. -/
+def pathWeight (b : Fin 3) : List BlockAlphabet → ℂ
+  | [] => 1
+  | a :: rest => bond b a.1 * pathWeight a.2 rest
+
+def lastLeg (b : Fin 3) : List BlockAlphabet → Fin 3
+  | [] => b
+  | a :: rest => lastLeg a.2 rest
+
+/-- Product of a nonempty string of canonical blocks is an outer product
+of its two boundary legs times the product of all internal bond factors. -/
+theorem canonicalBlock_product (p : BlockAlphabet) (w : List BlockAlphabet) :
+    ((p :: w).map canonicalBlock).prod =
+      pathWeight p.2 w • outer (leg p.1) (leg (lastLeg p.2 w)) := by
+  induction w generalizing p with
+  | nil =>
+    simp [pathWeight, lastLeg, canonicalBlock_outer]
+  | cons a rest ih =>
+    change canonicalBlock p * ((a::rest).map canonicalBlock).prod =
+      (bond p.2 a.1 * pathWeight a.2 rest) •
+        outer (leg p.1) (leg (lastLeg a.2 rest))
+    rw [ih a, canonicalBlock_outer, outer_mul_scaled]
+    simp [bond, mul_comm]
+
+def boundaryAmplitude (D : VirtualMat) (b a : Fin 3) : ℂ :=
+  ∑ i : Fin 2, ∑ j : Fin 2, leg b i * D i j * leg a j
+
+theorem trace_defect_outer (D : VirtualMat) (a b : Fin 3) (c : ℂ) :
+    (D * (c • outer (leg a) (leg b))).trace =
+      c * boundaryAmplitude D b a := by
+  simp [Matrix.trace, Matrix.mul_apply, outer, boundaryAmplitude, Fin.sum_univ_two]
+  ring
+
+/-- Exact local-defect amplitude, with all sites outside the defect
+reduced to a product of clean bonds. -/
+theorem canonical_defect_trace (D : VirtualMat)
+    (p : BlockAlphabet) (w : List BlockAlphabet) :
+    (D * ((p::w).map canonicalBlock).prod).trace =
+      pathWeight p.2 w * boundaryAmplitude D (lastLeg p.2 w) p.1 := by
+  rw [canonicalBlock_product, trace_defect_outer]
+
+theorem boundaryAmplitude_one (b a : Fin 3) :
+    boundaryAmplitude (1 : VirtualMat) b a = bond b a := by
+  simp [boundaryAmplitude, bond, Fin.sum_univ_two, Matrix.one_apply]
+
+end PC003074
+
+#print axioms PC003074.canonicalBlock_outer
+#print axioms PC003074.canonicalBlock_product
+#print axioms PC003074.canonical_defect_trace
+#print axioms PC003074.boundaryAmplitude_one
