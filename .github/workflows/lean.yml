@@ -46,12 +46,13 @@ jobs:
           done
           exit "$failed"
       - name: Verify assembled standalone solution
+        if: always() && steps.lake-cache.outcome == 'success'
         run: |
           set -o pipefail
           python3 scripts/assemble_solution.py Solution.lean
           lake env lean Solution.lean 2>&1 | tee Solution.log
           if grep -E 'sorryAx|declaration uses .sorry.' Solution.log; then exit 1; fi
-          grep -F "'pc003074_periodicAkltQuotientBasisStabilizes' depends on axioms:" Solution.log
+          grep -F "'pc003074_periodicAkltQuotientBasisStabilizes' depends on axioms: [propext, Classical.choice, Quot.sound]" Solution.log
       - name: Archive build logs
         if: always()
         uses: actions/upload-artifact@v4
