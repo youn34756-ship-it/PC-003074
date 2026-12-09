@@ -191,7 +191,8 @@ theorem raiseOne_embed_entry {L : ℕ} (j : Fin L) (w v : Word L) :
         exact (h i hi).symm
     · rintro rfl
       exact ⟨fun i hi => (Function.update_of_ne hi _ _).symm, by simp⟩
-  simp only [embed, hout, raiseOne, blockSite_one]
+  simp only [blockSite_one] at hout
+  simp only [embed, raiseOne, blockSite_one, hout]
   by_cases h : ∀ i : Fin L, i ≠ j → w i = v i
   · simp only [h, if_true]
     rw [← heq]
