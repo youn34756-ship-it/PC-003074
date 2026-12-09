@@ -24,7 +24,10 @@ def main():
         src = (ROOT / (name + ".lean")).read_text(encoding="utf-8")
         # All local imports have already been included in dependency order.
         src = re.sub(r"^import [^\n]+\n", "", src, flags=re.M)
-        parts.append("\n/- Development module: " + name + " -/\n" + src)
+        # Keep each module's open namespaces and scoped options local.
+        # OperatorCore already closes its noncomputable section.
+        close = "\nend\n" if name != "OperatorCore" else ""
+        parts.append("\n/- Development module: " + name + " -/\nsection\n" + src + close + "\nend\n")
     result = "\n".join(parts)
     if len(result.encode("utf-8")) > 2_000_000:
         raise SystemExit("Solution exceeds the registered size limit")
