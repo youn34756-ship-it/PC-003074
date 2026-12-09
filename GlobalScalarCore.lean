@@ -38,11 +38,7 @@ theorem pairRingSite_shift {m : ℕ} [NeZero m]
   push_cast at hc ⊢
   simp only [hz,zero_mul,add_zero] at hc
   change (2:ZMod (2*m))*(((t.val+i)%m : ℕ):ZMod (2*m))+(a.val:ZMod (2*m)) = _
-  calc
-    _ = (2:ZMod (2*m))*((t.val:ℕ):ZMod (2*m)) +
-        (2:ZMod (2*m))*(i:ZMod (2*m)) + (a.val:ZMod (2*m)) := by
-      simpa only [mul_add,add_assoc] using hc
-    _ = _ := by simp only [Fin.val_zero,Nat.cast_zero,add_zero]; ring
+  simpa only [Fin.val_zero,Nat.cast_zero,add_zero,mul_add,add_assoc] using hc
 
 /-- Reindexing by the pairing bijection induces a bijection of all words. -/
 def blockRingWord (m : ℕ) [NeZero m] [NeZero (2*m)] :
@@ -65,6 +61,11 @@ def blockRingWord (m : ℕ) [NeZero m] [NeZero (2*m)] :
     change (((ringWordEquiv (2*m)).symm _) (pairRingSite (siteEquiv m i) 0),
       ((ringWordEquiv (2*m)).symm _) (pairRingSite (siteEquiv m i) 1)) = _
     rw [pairRingSite_at,pairRingSite_at]
+    change (((pairWordEquiv m).symm (fun i => w (siteEquiv m i)))
+        ((siteEquiv (2*m)).symm (siteEquiv (2*m) (pairSite i 0))),
+      ((pairWordEquiv m).symm (fun i => w (siteEquiv m i)))
+        ((siteEquiv (2*m)).symm (siteEquiv (2*m) (pairSite i 1)))) = _
+    simp only [Equiv.symm_apply_apply]
     change (pairWordEquiv m ((pairWordEquiv m).symm (fun i => w (siteEquiv m i)))) i = _
     rw [Equiv.apply_symm_apply]
 
@@ -89,13 +90,11 @@ theorem ringMatProd_paired {m n : ℕ} [NeZero m] [NeZero (2*m)]
     (List.ofFn (fun i : Fin n => physicalBlock z
       (blockRingWord m w (t+(i.val:ZMod m))))).prod := by
   let X : ℕ → VirtualMat := fun i =>
-    rationalRingTensor z (pairRingSite t 0+(i:ZMod (2*m))) (w _)
+    rationalRingTensor z (pairRingSite t 0+(i:ZMod (2*m))) (w (pairRingSite t 0+(i:ZMod (2*m))))
   have hpair := listProd_pairs n X 0
   simp only [zero_add] at hpair
-  unfold ringMatProd
-  rw [show (fun i : Fin (2*n) => rationalRingTensor z
-      (pairRingSite t 0+(i.val:ZMod (2*m))) (w _)) =
-      (fun i : Fin (2*n) => X i.val) by rfl,hpair]
+  change (List.ofFn (fun i : Fin (2*n) => X i.val)).prod = _
+  rw [hpair]
   congr 1
   apply congrArg List.ofFn
   funext i
@@ -162,8 +161,7 @@ theorem translateAction_paired {m k n r : ℕ} [NeZero m] [NeZero (2*m)]
       (fun i : Fin n => physicalBlock z (blockRingWord m w (t+((k+i.val:ℕ):ZMod m)))) := by
     funext i
     simp [Nat.cast_add,add_assoc]
-  rw [hclean]
-  rfl
+  rw [hclean] <;> rfl
 
 theorem translateAction_annihilator_iff {m k n r : ℕ} [NeZero m] [NeZero (2*m)]
     (hL : m=k+n) (hk : 0 < k) (hr : r+1 ≤ 2*k)
