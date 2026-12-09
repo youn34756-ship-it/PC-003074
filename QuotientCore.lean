@@ -135,9 +135,8 @@ theorem basis_of_stable_preimages
   have hk := hK L hL hg
   constructor
   · intro i
-    have hi := (b i).property
-    rw [hw] at hi
-    exact hi
+    have hm : W ≤ (V L).comap (T L) := hw.le
+    exact hm (b i).property
   · intro H hH
     obtain ⟨x, hx⟩ := hcover L hL hg hH
     have hxW : x ∈ W := by
