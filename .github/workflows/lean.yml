@@ -45,6 +45,13 @@ jobs:
             if grep -E 'sorryAx|declaration uses .sorry.' "$f.log"; then failed=1; fi
           done
           exit "$failed"
+      - name: Verify assembled standalone solution
+        run: |
+          set -o pipefail
+          python3 scripts/assemble_solution.py Solution.lean
+          lake env lean Solution.lean 2>&1 | tee Solution.log
+          if grep -E 'sorryAx|declaration uses .sorry.' Solution.log; then exit 1; fi
+          grep -F "'pc003074_periodicAkltQuotientBasisStabilizes' depends on axioms:" Solution.log
       - name: Archive build logs
         if: always()
         uses: actions/upload-artifact@v4
