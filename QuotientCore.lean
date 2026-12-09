@@ -237,8 +237,8 @@ theorem bounded_pattern_shift {A : Type*} (base : A)
     have common (u v : ℤ) (hu : 0 ≤ u ∧ u < r) (hv : 0 ≤ v ∧ v < r)
         (hm : v-u ≡ t [ZMOD L]) : v-u = s := by
       apply short_modEq (hm.trans ht.symm)
-      · dsimp [s]; omega
-      · dsimp [s]; omega
+      · omega
+      · omega
     refine ⟨s, ?_⟩
     intro u
     by_cases hu : f u = base
@@ -304,7 +304,7 @@ theorem padded_shift_iff {A : Type*} (base : A) (f g : ℤ → A)
       · apply (ZMod.intCast_eq_intCast_iff (j-i) (t.val : ℤ) L).1
         push_cast
         have hj : (j : ZMod L) = x+t := intCast_zmod_val (x+t)
-        rw [hj, intCast_zmod_val t]
+        rw [hj, ZMod.natCast_zmod_val]
         change x+t-x = t
         abel
     · intro j hj
@@ -322,7 +322,7 @@ theorem padded_shift_iff {A : Type*} (base : A) (f g : ℤ → A)
       · apply (ZMod.intCast_eq_intCast_iff (j-i) (t.val : ℤ) L).1
         push_cast
         have hi : (i : ZMod L) = x := intCast_zmod_val x
-        rw [hi, intCast_zmod_val t]
+        rw [hi, ZMod.natCast_zmod_val]
         dsimp [x]
         abel
   · rintro ⟨s, hs⟩
