@@ -182,3 +182,87 @@ end PC003074
 #print axioms PC003074.raisingEnd_eq
 #print axioms PC003074.coherentKet_exp
 #print axioms PC003074.coherentKet_scalar_iff
+
+
+namespace PC003074
+open PhysicsCommons.PC003074
+
+def gaugeMatrix : VirtualMat := !![(Real.sqrt 2 : ℂ), 0; 0, 1]
+def gaugeInverse : VirtualMat := !![((Real.sqrt 2 : ℂ))⁻¹, 0; 0, 1]
+
+theorem sqrtTwo_complex_square : ((Real.sqrt 2 : ℂ))^2 = 2 := by
+  exact_mod_cast Real.sq_sqrt (by norm_num : (0:ℝ) ≤ 2)
+
+theorem sqrtTwo_complex_nonzero : (Real.sqrt 2 : ℂ) ≠ 0 := by
+  exact_mod_cast (Real.sqrt_ne_zero'.2 (by norm_num : (0:ℝ) < 2))
+
+theorem gauge_mul_inv : gaugeMatrix * gaugeInverse = (1 : VirtualMat) := by
+  ext i j
+  fin_cases i <;> fin_cases j <;>
+    simp [gaugeMatrix,gaugeInverse,Matrix.mul_apply,Fin.sum_univ_two,
+      Matrix.one_apply,sqrtTwo_complex_nonzero]
+
+theorem gauge_inv_mul : gaugeInverse * gaugeMatrix = (1 : VirtualMat) := by
+  ext i j
+  fin_cases i <;> fin_cases j <;>
+    simp [gaugeMatrix,gaugeInverse,Matrix.mul_apply,Fin.sum_univ_two,
+      Matrix.one_apply,sqrtTwo_complex_nonzero]
+
+def rationalGauge (M : VirtualMat) : VirtualMat := gaugeMatrix * M * gaugeInverse
+
+theorem rationalGauge_mul (M N : VirtualMat) :
+    rationalGauge (M*N) = rationalGauge M * rationalGauge N := by
+  unfold rationalGauge
+  calc
+    gaugeMatrix * (M*N) * gaugeInverse =
+        gaugeMatrix * M * (gaugeInverse*gaugeMatrix) * N * gaugeInverse := by
+      rw [gauge_inv_mul,mul_one,mul_assoc gaugeMatrix M N]
+    _ = _ := by simp only [mul_assoc]
+
+theorem rationalGauge_trace (M : VirtualMat) :
+    (rationalGauge M).trace = M.trace := by
+  unfold rationalGauge
+  rw [Matrix.trace_mul_comm, ← mul_assoc,gauge_inv_mul,one_mul]
+
+theorem rationalGauge_list (l : List VirtualMat) :
+    (l.map rationalGauge).prod = rationalGauge l.prod := by
+  induction l with
+  | nil => simp [rationalGauge,gauge_mul_inv]
+  | cons M l ih => simp [List.prod_cons,ih,rationalGauge_mul]
+
+theorem rationalGauge_tensor (c : ℂ) (a : Fin 3) :
+    rationalGauge (akltTensor a + if a = 0 then c • akltTensor 2 else 0) =
+      physicalA c a := by
+  have hsq := sqrtTwo_complex_square
+  have hn := sqrtTwo_complex_nonzero
+  ext i j
+  fin_cases a <;> fin_cases i <;> fin_cases j <;>
+    simp [rationalGauge,gaugeMatrix,gaugeInverse,akltTensor,physicalA,
+      aPlus,aZero,aMinus,Matrix.mul_apply,Fin.sum_univ_two] <;>
+    try field_simp [hn] <;> try ring <;> try linear_combination hsq
+
+def rationalKet (L : ℕ) (z : ℂ) : Ket L :=
+  tensorKet (fun j => physicalA (z * (-1:ℂ)^j.val))
+
+/-- The rational virtual gauge used in the algebraic proof agrees
+exactly with the official orthonormal-basis AKLT ket. -/
+theorem rationalKet_eq_coherentKet (L : ℕ) (z : ℂ) :
+    rationalKet L z = coherentKet L z := by
+  funext w
+  let T : Fin L → VirtualMat := fun j =>
+    modifiedTensors (fun _ : Fin L => akltTensor) (fun j => z * (-1:ℂ)^j.val)
+      Finset.univ j (w j)
+  have he : (List.ofFn (fun j : Fin L => physicalA (z * (-1:ℂ)^j.val) (w j))) =
+      (List.ofFn T).map rationalGauge := by
+    rw [List.map_ofFn]
+    congr 1
+    funext j
+    simp only [T,modifiedTensors,Finset.mem_univ,ite_true,rationalGauge_tensor]
+  change (List.ofFn (fun j : Fin L => physicalA (z * (-1:ℂ)^j.val) (w j))).prod.trace =
+    (List.ofFn T).prod.trace
+  rw [he,rationalGauge_list,rationalGauge_trace]
+
+end PC003074
+
+#print axioms PC003074.rationalGauge_tensor
+#print axioms PC003074.rationalKet_eq_coherentKet
