@@ -159,6 +159,62 @@ theorem typeI_preimage (L r : ℕ) :
       locallyScalarDensities L r ⊔ LinearMap.ker (sumDensityLinear L r) := by
   exact Submodule.comap_map_eq _ _
 
+/-- The single-site embedding agrees with computational-basis raising. -/
+theorem blockSite_one {L : ℕ} (j : Fin L) (o : Fin 1) :
+    blockSite j o = j := by
+  have ho : o.val = 0 := by omega
+  apply Fin.ext
+  simp [blockSite, ho, Nat.mod_eq_of_lt j.isLt]
+
+theorem raiseOne_embed_entry {L : ℕ} (j : Fin L) (w v : Word L) :
+    embed raiseOne j w v =
+      if w j = 0 ∧ v = Function.update w j 2 then 1 else 0 := by
+  classical
+  have hout :
+      (∀ site : Fin L, (∀ offset : Fin 1, blockSite j offset ≠ site) →
+        w site = v site) ↔ ∀ i : Fin L, i ≠ j → w i = v i := by
+    simp only [blockSite_one]
+    constructor
+    · intro h i hi
+      exact h i (fun _ => Ne.symm hi)
+    · intro h i hi
+      exact h i (Ne.symm (hi 0))
+  have heq : (∀ i : Fin L, i ≠ j → w i = v i) ∧ v j = 2 ↔
+      v = Function.update w j 2 := by
+    constructor
+    · rintro ⟨h,hj⟩
+      funext i
+      by_cases hi : i = j
+      · subst i
+        simpa using hj
+      · rw [Function.update_of_ne hi]
+        exact (h i hi).symm
+    · rintro rfl
+      exact ⟨fun i hi => (Function.update_of_ne hi _ _).symm, by simp⟩
+  simp only [embed, hout, raiseOne, blockSite_one]
+  by_cases h : ∀ i : Fin L, i ≠ j → w i = v i
+  · simp only [h, if_true]
+    rw [← heq]
+    simp [h]
+  · simp only [h, if_false]
+    rw [← heq]
+    simp [h]
+
+theorem raiseOne_embed_action {L : ℕ} (j : Fin L) (ψ : Word L → ℂ)
+    (w : Word L) :
+    (embed raiseOne j).mulVec ψ w =
+      if w j = 0 then ψ (Function.update w j 2) else 0 := by
+  classical
+  simp only [Matrix.mulVec, dotProduct, raiseOne_embed_entry]
+  by_cases h : w j = 0
+  · simp only [h, true_and, if_true]
+    rw [Finset.sum_eq_single (Function.update w j 2)]
+    · simp
+    · intro v _ hv
+      simp [hv]
+    · simp
+  · simp [h]
+
 end
 
 end PhysicsCommons.PC003074
@@ -168,3 +224,5 @@ end PhysicsCommons.PC003074
 #print axioms PhysicsCommons.PC003074.scalarSpace_iff
 #print axioms PhysicsCommons.PC003074.typeISpace_iff
 #print axioms PhysicsCommons.PC003074.typeI_preimage
+
+#print axioms PhysicsCommons.PC003074.raiseOne_embed_action
