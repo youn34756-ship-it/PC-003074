@@ -319,7 +319,7 @@ theorem blockSite_comp {L m r : ℕ} (j : Fin L) (o : Fin m)
   apply Fin.ext
   change (j.val+(o.val+i.val)%m)%L = ((j.val+o.val)%L+i.val)%L
   rw [Nat.mod_eq_of_lt (by omega : o.val + i.val < m)]
-  rw [Nat.add_mod_mod]
+  rw [Nat.mod_add_mod]
   congr 1 <;> omega
 
 /-- Padding a local operator by identities and subsequently placing the
