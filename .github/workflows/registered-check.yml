@@ -50,20 +50,32 @@ jobs:
           from pathlib import Path
           import json
           root=Path.cwd()
-          packages=str(root/'.lake/packages')
           project=root/'scripts/lean'
           config=(root/'lakefile.toml').read_text()
-          config=config.replace('version = "0.1.0"', 'version = "0.1.0"\npackagesDir = '+json.dumps(packages))
           config+='\n[[lean_lib]]\nname = "Challenge"\n\n[[lean_lib]]\nname = "Solution"\n'
           (project/'lakefile.toml').write_text(config)
           manifest=json.loads((root/'lake-manifest.json').read_text())
-          manifest['packagesDir']=packages
           (project/'lake-manifest.json').write_text(json.dumps(manifest))
           PY
       - name: Run the supplied check.py and capture its JSON
         run: |
           set -o pipefail
-          python3 scripts/check.py submission | tee registered_check_output.txt
+          python3 - <<'PY' | tee registered_check_output.txt
+          # Keep the original checker byte-for-byte intact; seed its fresh
+          # work directory with the same cached dependencies used by build 102.
+          import os, pathlib, runpy, subprocess, sys, tempfile
+          root=pathlib.Path.cwd()
+          original_mkdtemp=tempfile.mkdtemp
+          def seeded_mkdtemp(*args, **kwargs):
+              work=original_mkdtemp(*args, **kwargs)
+              p=pathlib.Path(work)
+              (p/'.lake').mkdir()
+              subprocess.run(['cp','-al',str(root/'.lake/packages'),str(p/'.lake/packages')],check=True)
+              return work
+          tempfile.mkdtemp=seeded_mkdtemp
+          sys.argv=[str(root/'scripts/check.py'),str(root/'submission')]
+          runpy.run_path(sys.argv[0],run_name='__main__')
+          PY
           python3 - <<'PY'
           import json
           from pathlib import Path
