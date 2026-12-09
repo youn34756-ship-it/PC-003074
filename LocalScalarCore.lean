@@ -24,6 +24,7 @@ theorem localWordMatrix_cons {r : ℕ} (z : ℂ) (a : Fin 3) (w : Word r) :
   simp only [Fin.cons_zero,Fin.val_zero,pow_zero,mul_one,Fin.cons_succ,Fin.val_succ]
   congr 1
   congr 1
+  apply congrArg List.ofFn
   funext i
   rw [pow_succ]
   congr 1
@@ -71,6 +72,7 @@ theorem ringMatProd_rational {m n : ℕ} [NeZero (2*m)]
       localWordMatrix (z*(-1:ℂ)^t.val) (fun i : Fin n => w (t+(i.val : ZMod (2*m)))) := by
   unfold ringMatProd localWordMatrix
   congr 1
+  apply congrArg List.ofFn
   funext i
   exact rationalRingTensor_shift z t i.val (w _)
 
@@ -84,6 +86,7 @@ theorem localTensorInsertion_rational {m r : ℕ} [NeZero (2*m)]
   congr 1
   unfold localWordMatrix
   congr 1
+  apply congrArg List.ofFn
   funext i
   exact rationalRingTensor_shift z t i.val (v i)
 
@@ -124,10 +127,9 @@ theorem localScalar_fixed {m r n : ℕ} [NeZero (2*m)]
     have he := congrArg (fun l => ringMatProd (fun x => rationalRingTensor z x (w x)) t l) hL
     rw [he,ringMatProd_add,ringMatProd_rational,ringMatProd_rational]
     congr 2
-    · rfl
-    · unfold E splitRingWord
-      funext i
-      simp [Nat.cast_add,add_assoc]
+    unfold E splitRingWord
+    funext i
+    simp [Nat.cast_add,add_assoc]
   constructor
   · intro he u
     apply sub_eq_zero.mp
