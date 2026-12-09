@@ -416,6 +416,7 @@ theorem orbitVector_shift {G A : Type*} [AddGroup G] [Fintype G]
   rw [he]
   rfl
 
+open scoped Classical in
 /-- Cyclic sums of padded local product-basis patterns have the same
 linear kernel for all circumferences at least twice the support range. -/
 theorem productPatternKernel
