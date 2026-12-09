@@ -797,3 +797,103 @@ end PC003074
 #print axioms PC003074.tensorLift_product_action
 #print axioms PC003074.wordDelta_factor
 #print axioms PC003074.tensorLift_inverse_columns
+
+
+namespace PC003074
+
+/-- Expansion of an ordered product of locally transformed matrices.
+This uses genuine multilinearity and does not commute the virtual matrices. -/
+theorem weightedMatrixProduct {S : Type*} [Fintype S] (n : ℕ)
+    (A : Fin n → S → VirtualMat) (c : Fin n → S → ℂ) :
+    (∑ w : Fin n → S, (∏ i : Fin n, c i (w i)) •
+      (List.ofFn (fun i : Fin n => A i (w i))).prod) =
+    (List.ofFn (fun i : Fin n => ∑ a : S, c i a • A i a)).prod := by
+  classical
+  let F := MultilinearMap.mkPiAlgebraFin ℂ n VirtualMat
+  change (∑ w : Fin n → S, (∏ i : Fin n, c i (w i)) •
+    F (fun i => A i (w i))) = F (fun i => ∑ a : S, c i a • A i a)
+  rw [F.map_sum]
+  apply Finset.sum_congr rfl
+  intro w _
+  exact (F.map_smul_univ (fun i => c i (w i)) (fun i => A i (w i))).symm
+
+theorem alternatingProduct_append {S M : Type*} [Monoid M]
+    (A : Bool → S → M) (p : Bool) (u v : List S) :
+    alternatingProduct A p (u++v) =
+      alternatingProduct A p u * alternatingProduct A (advanceParity p u) v := by
+  induction u generalizing p with
+  | nil => simp [alternatingProduct, advanceParity]
+  | cons a u ih => simp [alternatingProduct, advanceParity, ih, mul_assoc]
+
+theorem aZero_square : aZero * aZero = (1 : VirtualMat) := by
+  ext i j
+  fin_cases i <;> fin_cases j <;>
+    simp [aZero, Matrix.mul_apply, Fin.sum_univ_two, Matrix.one_apply]
+
+theorem tracePairing_nondegenerate (D : VirtualMat)
+    (h : ∀ X : VirtualMat, (D * X).trace = 0) : D = 0 := by
+  ext i j
+  have hz := h (matrixUnitTensor (j,i))
+  fin_cases i <;> fin_cases j <;>
+    simpa [matrixUnitTensor, Matrix.trace, Matrix.mul_apply, Fin.sum_univ_two] using hz
+
+/-- The two-site trace tests separate every virtual defect matrix. -/
+theorem twoSite_trace_separating (z : ℂ) (D : VirtualMat)
+    (h : ∀ a : BlockAlphabet, (D * physicalBlock z a).trace = 0) :
+    D = 0 := by
+  apply tracePairing_nondegenerate D
+  intro X
+  obtain ⟨c,hc⟩ := physicalBlock_surjective z X
+  rw [← hc]
+  change (D * ∑ a : BlockAlphabet, c a • physicalBlock z a).trace = 0
+  rw [Finset.mul_sum, Matrix.trace_sum]
+  simp [Matrix.mul_smul, Matrix.trace_smul, h]
+
+def staggeredTensor (z : ℂ) (p : Bool) (a : Fin 3) : VirtualMat :=
+  physicalA (if p then -z else z) a
+
+theorem zeroWord_product (z : ℂ) (p : Bool) (n : ℕ) :
+    alternatingProduct (staggeredTensor z) p (List.replicate n (1 : Fin 3)) =
+      aZero^n := by
+  induction n generalizing p with
+  | zero => simp [alternatingProduct]
+  | succ n ih =>
+    simp [List.replicate_succ, alternatingProduct, staggeredTensor, physicalA,
+      ih, pow_succ']
+
+theorem aZero_pow_involution (n : ℕ) : aZero^n * aZero^n = 1 := by
+  rw [← pow_add]
+  have he : n+n = 2*n := by omega
+  rw [he, pow_mul, pow_two, aZero_square, one_pow]
+
+/-- Every complement of at least two sites separates all virtual matrix
+coefficients, for every coherent parameter and both starting parities. -/
+theorem longComplement_trace_separating (z : ℂ) (p : Bool) (n : ℕ)
+    (D : VirtualMat)
+    (h : ∀ w : List (Fin 3), w.length = n+2 →
+      (D * alternatingProduct (staggeredTensor z) p w).trace = 0) :
+    D = 0 := by
+  let Z := aZero^n
+  have hz : Z*Z = 1 := aZero_pow_involution n
+  have ht : ∀ a : BlockAlphabet,
+      (Z*D * physicalBlock (if p then -z else z) a).trace = 0 := by
+    intro a
+    have hh := h (a.1 :: a.2 :: List.replicate n (1 : Fin 3)) (by simp; omega)
+    have he : alternatingProduct (staggeredTensor z) p
+        (a.1 :: a.2 :: List.replicate n (1 : Fin 3)) =
+        physicalBlock (if p then -z else z) a * Z := by
+      cases p <;>
+        simp [alternatingProduct, staggeredTensor, physicalBlock, zeroWord_product, Z, mul_assoc]
+    rw [he, ← mul_assoc, Matrix.trace_mul_comm Z (D * physicalBlock (if p then -z else z) a)] at hh
+    simpa [mul_assoc] using hh
+  have hzero := twoSite_trace_separating (if p then -z else z) (Z*D) ht
+  calc
+    D = Z * (Z*D) := by rw [← mul_assoc, hz, one_mul]
+    _ = 0 := by rw [hzero,mul_zero]
+
+end PC003074
+
+#print axioms PC003074.weightedMatrixProduct
+#print axioms PC003074.alternatingProduct_append
+#print axioms PC003074.twoSite_trace_separating
+#print axioms PC003074.longComplement_trace_separating
