@@ -535,3 +535,120 @@ end PC003074
 #print axioms PC003074.canonicalBlock_product
 #print axioms PC003074.canonical_defect_trace
 #print axioms PC003074.boundaryAmplitude_one
+
+
+namespace PC003074
+
+/-- A vector polynomial over the complex numbers vanishes identically
+if and only if every coefficient vanishes. -/
+theorem vectorPolynomial_zero_iff {I : Type*} (N : ℕ) (v : ℕ → I → ℂ) :
+    (∀ z : ℂ, ∀ i : I, (∑ n ∈ Finset.range N, v n i * z^n) = 0) ↔
+    ∀ n < N, ∀ i : I, v n i = 0 := by
+  classical
+  constructor
+  · intro h n hn i
+    let P : Polynomial ℂ := ∑ j ∈ Finset.range N, Polynomial.monomial j (v j i)
+    have hP : P = 0 := by
+      apply Polynomial.funext
+      intro z
+      simpa [P, Polynomial.eval_monomial] using h z i
+    have hc : P.coeff n = v n i := by
+      simp only [P, Polynomial.coeff_sum, Polynomial.coeff_monomial]
+      rw [Finset.sum_eq_single n]
+      · simp
+      · intro j _ hj
+        simp [hj, Ne.symm hj]
+      · intro hnot
+        exact (hnot (Finset.mem_range.2 hn)).elim
+    rw [← hc, hP, Polynomial.coeff_zero]
+  · intro h z i
+    apply Finset.sum_eq_zero
+    intro n hn
+    rw [h n (Finset.mem_range.1 hn) i, zero_mul]
+
+abbrev Ket (L : ℕ) := (Fin L → Fin 3) → ℂ
+
+/-- Site raising, directly in the computational basis. The only nonzero
+transition is from spin -1 to spin +1. -/
+def siteRaise {L : ℕ} (j : Fin L) : Module.End ℂ (Ket L) where
+  toFun ψ w := if w j = 0 then ψ (Function.update w j 2) else 0
+  map_add' ψ φ := by
+    funext w
+    by_cases h : w j = 0 <;> simp [h]
+  map_smul' c ψ := by
+    funext w
+    by_cases h : w j = 0 <;> simp [h]
+
+theorem siteRaise_square {L : ℕ} (j : Fin L) :
+    (siteRaise j)^2 = 0 := by
+  ext ψ w
+  change siteRaise j (siteRaise j ψ) w = 0
+  by_cases h : w j = 0 <;> simp [siteRaise, h]
+
+theorem siteRaise_commute {L : ℕ} (j k : Fin L) :
+    Commute (siteRaise j) (siteRaise k) := by
+  by_cases h : j = k
+  · subst k
+    exact Commute.refl _
+  show siteRaise j * siteRaise k = siteRaise k * siteRaise j
+  ext ψ w
+  change siteRaise j (siteRaise k ψ) w = siteRaise k (siteRaise j ψ) w
+  by_cases hj : w j = 0 <;> by_cases hk : w k = 0 <;>
+    simp [siteRaise, hj, hk, Function.update_of_ne h, Function.update_of_ne h.symm,
+      Function.update_comm h]
+
+/-- Finite-dimensional polynomial span of a nilpotent tower. -/
+def coherentPolynomial {I : Type*}
+    (Q : Module.End ℂ (I → ℂ)) (g : I → ℂ) (N : ℕ) (z : ℂ) : I → ℂ :=
+  ∑ n ∈ Finset.range N, (z^n * (n.factorial : ℂ)⁻¹) • ((Q^n) g)
+
+theorem tower_coherent_scalar_iff {I : Type*}
+    (Q H : Module.End ℂ (I → ℂ)) (g : I → ℂ) (N : ℕ)
+    (hN : Q^N = 0) (energy : ℂ) :
+    (∀ z : ℂ, H (coherentPolynomial Q g N z) =
+        energy • coherentPolynomial Q g N z) ↔
+    ∀ n : ℕ, H ((Q^n) g) = energy • ((Q^n) g) := by
+  classical
+  let B : Module.End ℂ (I → ℂ) := H - energy • LinearMap.id
+  let v : ℕ → I → ℂ := fun n => (n.factorial : ℂ)⁻¹ • B ((Q^n) g)
+  have hEval (z : ℂ) (i : I) :
+      B (coherentPolynomial Q g N z) i =
+        ∑ n ∈ Finset.range N, v n i * z^n := by
+    simp only [coherentPolynomial, map_sum, map_smul, Finset.sum_apply, Pi.smul_apply,
+      smul_eq_mul, v]
+    apply Finset.sum_congr rfl
+    intro n _
+    ring
+  have hB (x : I → ℂ) : H x = energy • x ↔ B x = 0 := by
+    change H x = energy • x ↔ H x - energy • x = 0
+    exact sub_eq_zero.symm
+  constructor
+  · intro h n
+    have hzero : ∀ z : ℂ, ∀ i : I, (∑ k ∈ Finset.range N, v k i * z^k) = 0 := by
+      intro z i
+      rw [← hEval]
+      rw [(hB _).1 (h z)]
+      rfl
+    by_cases hn : n < N
+    · apply (hB _).2
+      funext i
+      have hz := (vectorPolynomial_zero_iff N v).1 hzero n hn i
+      change (n.factorial : ℂ)⁻¹ * B ((Q^n) g) i = 0 at hz
+      have hnz : (n.factorial : ℂ) ≠ 0 := by exact_mod_cast Nat.factorial_ne_zero n
+      exact (mul_eq_zero.mp hz).resolve_left (inv_ne_zero hnz)
+    · have hpow : Q^n = 0 := pow_eq_zero_of_le (by omega) hN
+      simp [hpow]
+  · intro h z
+    apply (hB _).2
+    funext i
+    rw [hEval]
+    apply Finset.sum_eq_zero
+    intro n _
+    simp [v, (hB _).1 (h n)]
+
+end PC003074
+
+#print axioms PC003074.vectorPolynomial_zero_iff
+#print axioms PC003074.siteRaise_square
+#print axioms PC003074.siteRaise_commute
+#print axioms PC003074.tower_coherent_scalar_iff
