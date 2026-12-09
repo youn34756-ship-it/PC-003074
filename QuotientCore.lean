@@ -267,3 +267,100 @@ end PC003074
 #print axioms PC003074.orbit_sum_kernel
 #print axioms PC003074.short_modEq
 #print axioms PC003074.bounded_pattern_shift
+
+
+namespace PC003074
+
+theorem intCast_zmod_val {L : ℕ} [NeZero L] (x : ZMod L) :
+    ((x.val : ℤ) : ZMod L) = x := by
+  rw [Int.cast_natCast, ZMod.natCast_zmod_val]
+
+theorem zmod_val_in_interval {L : ℕ} [NeZero L] (i : ℤ)
+    (h0 : 0 ≤ i) (hL : i < L) : (((i : ZMod L).val : ℕ) : ℤ) = i := by
+  rw [ZMod.val_intCast, Int.emod_eq_of_lt h0 hL]
+
+/-- Two supported words have the same circular translation orbit exactly
+when their zero-extensions are integer translates. The relation is
+therefore independent of the circumference once it exceeds twice the range. -/
+theorem padded_shift_iff {A : Type*} (base : A) (f g : ℤ → A)
+    (r : ℤ) (L : ℕ) [NeZero L] (hL : 2*r ≤ (L : ℤ))
+    (hf : ∀ i, f i ≠ base → 0 ≤ i ∧ i < r)
+    (hg : ∀ j, g j ≠ base → 0 ≤ j ∧ j < r) :
+    (∃ t : ZMod L, ∀ x : ZMod L,
+      f (x.val : ℤ) = g ((x+t).val : ℤ)) ↔
+    ∃ s : ℤ, ∀ i, f i = g (i+s) := by
+  constructor
+  · rintro ⟨t, ht⟩
+    apply bounded_pattern_shift base f g r (L : ℤ) (t.val : ℤ) hL hf hg
+    · intro i hi
+      have hi' := hf i hi
+      let x : ZMod L := i
+      have hx : (x.val : ℤ) = i := zmod_val_in_interval i hi'.1 (by omega)
+      let j : ℤ := ((x+t).val : ℤ)
+      refine ⟨j, ?_, ?_⟩
+      · calc
+          g j = f (x.val : ℤ) := (ht x).symm
+          _ = f i := by rw [hx]
+      · apply (ZMod.intCast_eq_intCast_iff (j-i) (t.val : ℤ) L).1
+        push_cast
+        have hj : (j : ZMod L) = x+t := intCast_zmod_val (x+t)
+        rw [hj, intCast_zmod_val t]
+        change x+t-x = t
+        abel
+    · intro j hj
+      have hj' := hg j hj
+      let x : ZMod L := (j : ZMod L)-t
+      have hxt : x+t = (j : ZMod L) := by dsimp [x]; abel
+      have hxj : ((x+t).val : ℤ) = j := by
+        rw [hxt]
+        exact zmod_val_in_interval j hj'.1 (by omega)
+      let i : ℤ := (x.val : ℤ)
+      refine ⟨i, ?_, ?_⟩
+      · calc
+          f i = g ((x+t).val : ℤ) := ht x
+          _ = g j := by rw [hxj]
+      · apply (ZMod.intCast_eq_intCast_iff (j-i) (t.val : ℤ) L).1
+        push_cast
+        have hi : (i : ZMod L) = x := intCast_zmod_val x
+        rw [hi, intCast_zmod_val t]
+        dsimp [x]
+        abel
+  · rintro ⟨s, hs⟩
+    refine ⟨(s : ZMod L), ?_⟩
+    intro x
+    let i : ℤ := (x.val : ℤ)
+    let j : ℤ := ((x+(s : ZMod L)).val : ℤ)
+    change f i = g j
+    have hi : (i : ZMod L) = x := intCast_zmod_val x
+    have hj : (j : ZMod L) = x+(s : ZMod L) := intCast_zmod_val _
+    by_cases hn : f i = base
+    · by_contra hneq
+      have hgj : g j ≠ base := by rw [hn] at hneq; exact Ne.symm hneq
+      have hfg : f (j-s) = g j := by
+        simpa using hs (j-s)
+      have hfs : f (j-s) ≠ base := by rwa [hfg]
+      have hb := hf (j-s) hfs
+      have hcast : ((j-s : ℤ) : ZMod L) = x := by
+        push_cast
+        rw [hj]
+        abel
+      have hv : (x.val : ℤ) = j-s := by
+        rw [← hcast]
+        exact zmod_val_in_interval (j-s) hb.1 (by omega)
+      have he : i = j-s := hv
+      exact hneq (by rw [he, hfg])
+    · have hgi : g (i+s) ≠ base := by rwa [← hs i]
+      have hb := hg (i+s) hgi
+      have hcast : ((i+s : ℤ) : ZMod L) = x+(s : ZMod L) := by
+        push_cast
+        rw [hi]
+      have hv : j = i+s := by
+        dsimp [j]
+        rw [← hcast]
+        exact zmod_val_in_interval (i+s) hb.1 (by omega)
+      rw [hv]
+      exact hs i
+
+end PC003074
+
+#print axioms PC003074.padded_shift_iff
