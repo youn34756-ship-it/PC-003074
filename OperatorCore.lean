@@ -235,6 +235,64 @@ theorem scalarSpace_range (L r : ℕ) :
   intro H hH
   exact hH.2
 
+/-- Embedding the local identity gives the full identity, including
+the case of a wrapped block. -/
+theorem embed_one {L r : ℕ} (j : Fin L) :
+    embed (1 : SpinOperator r) j = (1 : SpinOperator L) := by
+  classical
+  ext w v
+  simp only [embed, Matrix.one_apply]
+  by_cases he : w = v
+  · subst v
+    simp
+  · have hh : ¬(∀ i : Fin L, w i = v i) := fun h => he (funext h)
+    by_cases ho : ∀ site : Fin L,
+        (∀ offset : Fin r, blockSite j offset ≠ site) → w site = v site
+    · have hn : (fun offset : Fin r => w (blockSite j offset)) ≠
+          (fun offset : Fin r => v (blockSite j offset)) := by
+        intro hi
+        apply hh
+        intro site
+        by_cases hs : ∃ offset : Fin r, blockSite j offset = site
+        · obtain ⟨o,ho'⟩ := hs
+          simpa only [ho'] using congrFun hi o
+        · exact ho site (fun o h => hs ⟨o,h⟩)
+      simp [ho, hn, he]
+    · simp [ho, he]
+
+theorem translateSum_one (L r : ℕ) :
+    translateSum L (1 : SpinOperator r) =
+      (L : ℝ) • (1 : SpinOperator L) := by
+  classical
+  simp only [translateSum, embed_one, Finset.sum_const, Finset.card_univ,
+    Fintype.card_fin, Nat.cast_smul_eq_nsmul]
+
+/-- Separate the scalar contribution from a density's tower action.
+The real coefficient of the identity is the energy per site. -/
+theorem commonScalar_iff_shift_annihilator {L r : ℕ} (hL : 0 < L)
+    (h : SpinOperator r) :
+    actsByCommonScalar (translateSum L h) ↔
+    ∃ e : ℝ, ∀ n : ℕ,
+      (translateSum L (h - e • (1 : SpinOperator r))).mulVec
+        (towerKet L n) = 0 := by
+  have hsum (e : ℝ) :
+      translateSum L (h - e • (1 : SpinOperator r)) =
+        translateSum L h - (e * (L : ℝ)) • (1 : SpinOperator L) := by
+    rw [← translateLinear_apply, map_sub, map_smul,
+      translateLinear_apply, translateLinear_apply, translateSum_one, smul_smul]
+  have hentry (e : ℝ) (n : ℕ) :
+      (translateSum L (h - e • (1 : SpinOperator r))).mulVec (towerKet L n) =
+        (translateSum L h).mulVec (towerKet L n) -
+          ((e * (L : ℝ) : ℝ) : ℂ) • towerKet L n := by
+    rw [hsum, Matrix.sub_mulVec, Matrix.smul_mulVec, Matrix.one_mulVec]
+    rfl
+  constructor
+  · rintro ⟨e,he⟩
+    refine ⟨e / (L : ℝ), fun n => ?_⟩
+    rw [hentry, he n, div_mul_cancel₀ _ (by positivity : (L : ℝ) ≠ 0), sub_self]
+  · rintro ⟨e,he⟩
+    exact ⟨e * (L : ℝ), fun n => sub_eq_zero.mp (by simpa only [hentry] using he n)⟩
+
 end
 
 end PhysicsCommons.PC003074
@@ -249,3 +307,7 @@ end PhysicsCommons.PC003074
 
 #print axioms PhysicsCommons.PC003074.scalarSpace_preimage_iff
 #print axioms PhysicsCommons.PC003074.scalarSpace_range
+
+#print axioms PhysicsCommons.PC003074.embed_one
+#print axioms PhysicsCommons.PC003074.translateSum_one
+#print axioms PhysicsCommons.PC003074.commonScalar_iff_shift_annihilator
