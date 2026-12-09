@@ -520,7 +520,7 @@ theorem ringPattern_off {S : Type*} {r L : ℕ} [NeZero L] (base : S)
 
 open scoped Classical in
 /-- The sum of one-hot padded words over all positions is the orbit vector. -/
-theorem ringPattern_count {S : Type*} {r L : ℕ} [NeZero L]
+theorem ringPattern_count {S : Type*} [DecidableEq S] {r L : ℕ} [NeZero L]
     (base : S) (a : Fin r → S) (w : ZMod L → S) :
     (∑ t : ZMod L, if w = ringPattern base a t then (1 : ℂ) else 0) =
       orbitVector (ringPad base a) w := by
@@ -538,7 +538,7 @@ theorem ringPattern_count {S : Type*} {r L : ℕ} [NeZero L]
 open scoped Classical in
 /-- Exact stable kernel criterion for a cyclic sum of arbitrary local
 coefficient vectors in a one-hot product basis. -/
-theorem ringPattern_sum_kernel {S : Type*} [Fintype S] {r L : ℕ} [NeZero L]
+theorem ringPattern_sum_kernel {S : Type*} [Fintype S] [DecidableEq S] {r L : ℕ} [NeZero L]
     (base : S) (hL : 2*r ≤ L) (c : (Fin r → S) → ℂ) :
     (∀ w : ZMod L → S,
       ∑ t : ZMod L, ∑ a : Fin r → S,
