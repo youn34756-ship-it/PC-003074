@@ -316,3 +316,146 @@ end PC003074
 #print axioms PC003074.exactTransfer_idempotent
 #print axioms PC003074.gaugeSum_telescope
 #print axioms PC003074.finiteGaugeDecomposition
+
+
+namespace PC003074
+
+/-- Explicit splitting of a linear map having a linear right inverse. -/
+def splitSurjection {V W : Type*} [AddCommGroup V] [Module ℂ V]
+    [AddCommGroup W] [Module ℂ W]
+    (f : V →ₗ[ℂ] W) (s : W →ₗ[ℂ] V) (hs : ∀ y, f (s y) = y) :
+    V ≃ₗ[ℂ] (LinearMap.ker f × W) where
+  toFun x := (⟨x-s (f x), by simp [LinearMap.mem_ker, hs]⟩, f x)
+  invFun p := (p.1 : V) + s p.2
+  left_inv x := by
+    change x-s (f x)+s (f x) = x
+    abel
+  right_inv p := by
+    rcases p with ⟨u,y⟩
+    have hu : f (u : V) = 0 := u.property
+    apply Prod.ext
+    · apply Subtype.ext
+      change (u : V) + s y - s (f ((u : V)+s y)) = (u : V)
+      rw [map_add, hu, hs, zero_add]
+      abel
+    · change f ((u : V)+s y) = y
+      rw [map_add, hu, hs, zero_add]
+  map_add' x y := by
+    apply Prod.ext
+    · apply Subtype.ext
+      change (x+y)-s (f (x+y)) = x-s (f x)+(y-s (f y))
+      rw [map_add, map_add]
+      abel
+    · exact map_add f x y
+  map_smul' a x := by
+    apply Prod.ext
+    · apply Subtype.ext
+      change a • x-s (f (a • x)) = a • (x-s (f x))
+      rw [map_smul, map_smul, smul_sub]
+    · exact map_smul f a x
+
+/-- Surjective maps with the same finite-dimensional domain and codomain
+differ by a linear change of coordinates in the domain. -/
+theorem surjectiveMapsEquivalent
+    {V W : Type*} [AddCommGroup V] [Module ℂ V] [FiniteDimensional ℂ V]
+    [AddCommGroup W] [Module ℂ W] [FiniteDimensional ℂ W]
+    (f g : V →ₗ[ℂ] W) (hf : Function.Surjective f) (hg : Function.Surjective g) :
+    ∃ e : V ≃ₗ[ℂ] V, ∀ x, f (e x) = g x := by
+  classical
+  obtain ⟨sf, hsf⟩ := f.exists_rightInverse_of_surjective (LinearMap.range_eq_top.2 hf)
+  obtain ⟨sg, hsg⟩ := g.exists_rightInverse_of_surjective (LinearMap.range_eq_top.2 hg)
+  have hf' (y : W) : f (sf y) = y := DFunLike.congr_fun hsf y
+  have hg' (y : W) : g (sg y) = y := DFunLike.congr_fun hsg y
+  have hdimf := LinearMap.finrank_range_add_finrank_ker f
+  have hdimg := LinearMap.finrank_range_add_finrank_ker g
+  rw [LinearMap.range_eq_top.2 hf, finrank_top] at hdimf
+  rw [LinearMap.range_eq_top.2 hg, finrank_top] at hdimg
+  have heq : Module.finrank ℂ (LinearMap.ker g) =
+      Module.finrank ℂ (LinearMap.ker f) := by omega
+  let ek : LinearMap.ker g ≃ₗ[ℂ] LinearMap.ker f :=
+    LinearEquiv.ofFinrankEq _ _ heq
+  let e := (splitSurjection g sg hg').trans
+    ((ek.prodCongr (LinearEquiv.refl ℂ W)).trans (splitSurjection f sf hf').symm)
+  refine ⟨e, fun x => ?_⟩
+  change f ((ek ⟨x-sg (g x), by simp [LinearMap.mem_ker, hg']⟩ : LinearMap.ker f) +
+      sf (g x)) = g x
+  rw [map_add]
+  have hz : f (ek ⟨x-sg (g x), by simp [LinearMap.mem_ker, hg']⟩ : LinearMap.ker f) = 0 :=
+    (ek ⟨x-sg (g x), by simp [LinearMap.mem_ker, hg']⟩).property
+  rw [hz, hf', zero_add]
+
+/-- Linear map associated to a finite tensor family. -/
+def tensorFamilyMap {A W : Type*} [Fintype A] [AddCommGroup W] [Module ℂ W]
+    (F : A → W) : (A → ℂ) →ₗ[ℂ] W where
+  toFun c := ∑ a, c a • F a
+  map_add' c d := by
+    simp [Pi.add_apply, add_smul, Finset.sum_add_distrib]
+  map_smul' k c := by
+    simp [Pi.smul_apply, smul_eq_mul, mul_smul, Finset.smul_sum]
+
+theorem tensorFamilyMap_single {A W : Type*} [Fintype A] [DecidableEq A]
+    [AddCommGroup W] [Module ℂ W] (F : A → W) (a : A) :
+    tensorFamilyMap F (Pi.single a 1) = F a := by
+  change (∑ i, (Pi.single a (1:ℂ)) i • F i) = F a
+  rw [Finset.sum_eq_single a]
+  · simp
+  · intro b _ hb
+    simp [Pi.single_eq_of_ne hb]
+  · simp
+
+abbrev BlockAlphabet := Fin 3 × Fin 3
+
+def physicalA (z : ℂ) (a : Fin 3) : VirtualMat :=
+  ![aPlus z, aZero, aMinus] a
+
+def physicalBlock (z : ℂ) (a : BlockAlphabet) : VirtualMat :=
+  physicalA z a.1 * physicalA (-z) a.2
+
+theorem physicalBlock_surjective (z : ℂ) :
+    Function.Surjective (tensorFamilyMap (physicalBlock z)) := by
+  intro X
+  classical
+  refine ⟨X 1 1 • Pi.single ((1,1) : BlockAlphabet) 1 +
+    (z * (-X 0 1 / 2) - X 1 0) • Pi.single ((1,2) : BlockAlphabet) 1 +
+    (-X 0 1 / 2) • Pi.single ((1,0) : BlockAlphabet) 1 +
+    ((X 1 1 - X 0 0)/2) • Pi.single ((0,2) : BlockAlphabet) 1, ?_⟩
+  simp only [map_add, map_smul, tensorFamilyMap_single, physicalBlock, physicalA,
+    Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two]
+  exact (twoSiteReconstruction z X).symm
+
+/-- Four active matrix-unit labels and five zero labels. -/
+def canonicalBlock (a : BlockAlphabet) : VirtualMat :=
+  fun i j => if a.1.val = i.val ∧ a.2.val = j.val then 1 else 0
+
+theorem canonicalBlock_surjective :
+    Function.Surjective (tensorFamilyMap canonicalBlock) := by
+  intro X
+  classical
+  refine ⟨X 0 0 • Pi.single ((0,0) : BlockAlphabet) 1 +
+    X 0 1 • Pi.single ((0,1) : BlockAlphabet) 1 +
+    X 1 0 • Pi.single ((1,0) : BlockAlphabet) 1 +
+    X 1 1 • Pi.single ((1,1) : BlockAlphabet) 1, ?_⟩
+  simp only [map_add, map_smul, tensorFamilyMap_single]
+  ext i j
+  fin_cases i <;> fin_cases j <;> simp [canonicalBlock]
+
+/-- Every coherent AKLT blocked tensor admits the matrix-unit form by an
+invertible local coordinate change, not just for generic parameters. -/
+theorem physicalBlock_canonicalize (z : ℂ) :
+    ∃ e : (BlockAlphabet → ℂ) ≃ₗ[ℂ] (BlockAlphabet → ℂ),
+      ∀ a : BlockAlphabet,
+        (∑ b, e (Pi.single a 1) b • physicalBlock z b) = canonicalBlock a := by
+  obtain ⟨e, he⟩ := surjectiveMapsEquivalent
+    (tensorFamilyMap (physicalBlock z)) (tensorFamilyMap canonicalBlock)
+    (physicalBlock_surjective z) canonicalBlock_surjective
+  refine ⟨e, fun a => ?_⟩
+  have h := he (Pi.single a 1)
+  rw [tensorFamilyMap_single] at h
+  exact h
+
+end PC003074
+
+#print axioms PC003074.surjectiveMapsEquivalent
+#print axioms PC003074.physicalBlock_surjective
+#print axioms PC003074.canonicalBlock_surjective
+#print axioms PC003074.physicalBlock_canonicalize
