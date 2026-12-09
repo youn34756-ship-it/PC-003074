@@ -100,10 +100,10 @@ theorem ringMatProd_paired {m n : ℕ} [NeZero m] [NeZero (2*m)]
   apply congrArg List.ofFn
   funext i
   unfold X physicalBlock
-  rw [rationalRingTensor_shift,rationalRingTensor_shift,pairRingSite_even_val,
-    minusOne_even,minusOne_even,minusOne_odd,mul_one,mul_one,mul_neg_one]
-  change physicalA z (w (pairRingSite t 0+(2*i.val:ℕ))) *
-      physicalA (-z) (w (pairRingSite t 0+(2*i.val+1:ℕ))) =
+  simp only [rationalRingTensor_shift,pairRingSite_even_val,
+    minusOne_even,minusOne_odd,mul_one,mul_neg_one]
+  change physicalA z (w (pairRingSite t 0+((2*i.val:ℕ):ZMod (2*m)))) *
+      physicalA (-z) (w (pairRingSite t 0+((2*i.val+1:ℕ):ZMod (2*m)))) =
     physicalA z (w (pairRingSite (t+(i.val:ZMod m)) 0)) *
       physicalA (-z) (w (pairRingSite (t+(i.val:ZMod m)) 1))
   rw [pairRingSite_shift,pairRingSite_shift]
@@ -157,12 +157,13 @@ theorem translateAction_paired {m k n r : ℕ} [NeZero m] [NeZero (2*m)]
     rw [pairRingSite_shift]
     rfl
   rw [hstart,ringMatProd_paired]
-  unfold physicalDefectTrace pairedDefect
-  congr 2
-  congr 1
-  apply congrArg List.ofFn
-  funext i
-  simp [Nat.cast_add,add_assoc]
+  have hclean : (fun i : Fin n => physicalBlock z
+      (blockRingWord m w (t+(k:ZMod m)+(i.val:ZMod m)))) =
+      (fun i : Fin n => physicalBlock z (blockRingWord m w (t+((k+i.val:ℕ):ZMod m)))) := by
+    funext i
+    simp [Nat.cast_add,add_assoc]
+  rw [hclean]
+  rfl
 
 theorem translateAction_annihilator_iff {m k n r : ℕ} [NeZero m] [NeZero (2*m)]
     (hL : m=k+n) (hk : 0 < k) (hr : r+1 ≤ 2*k)
