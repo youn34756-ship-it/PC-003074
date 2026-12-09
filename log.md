@@ -24,3 +24,6 @@ A complete redacted chat trajectory has not been exported. The public commits an
 
 Accepted comparator: https://github.com/youn34756-ship-it/PC-003074/actions/runs/48386852396
 Scoring workflow: https://github.com/youn34756-ship-it/PC-003074/actions/runs/48388559383
+
+10. The original scoring script returned the following JSON in the adapted GitHub runner: {"valid": true, "level": "A", "milestone": "L4", "score": 1, "message": "accepted 1/1: ['pc003074_periodicAkltQuotientBasisStabilizes']; time all:140s"}
+https://github.com/youn34756-ship-it/PC-003074/actions/runs/48389063899

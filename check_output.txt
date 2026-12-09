@@ -1,16 +1,1 @@
-Actual successful comparator log excerpt, build 102, source revision 2e85fcaa4e000efe82519ff206fa86417dc09026
-https://github.com/youn34756-ship-it/PC-003074/actions/runs/48386852396
-
-2026-12-09T19:33:09.4729998Z 'pc003074_periodicAkltQuotientBasisStabilizes' depends on axioms: [propext, Classical.choice, Quot.sound]
-2026-12-09T19:33:09.6887325Z [36;1mgrep -F "'pc003074_periodicAkltQuotientBasisStabilizes' depends on axioms: [propext, Classical.choice, Quot.sound]" Solution.log[0m
-2026-12-09T19:33:29.6168435Z 'pc003074_periodicAkltQuotientBasisStabilizes' depends on axioms: [propext, Classical.choice, Quot.sound]
-2026-12-09T19:33:29.8350987Z 'pc003074_periodicAkltQuotientBasisStabilizes' depends on axioms: [propext, Classical.choice, Quot.sound]
-2026-12-09T19:33:31.1102563Z Registered declaration fingerprint verified: 9bdc352af99b28c1f500d62ad364ad78292b8211fb0819dd159a74825b8f406b
-2026-12-09T19:33:39.4599042Z Build completed successfully (9048 jobs).
-2026-12-09T19:34:12.6432375Z info: Solution.lean:4030:0: 'pc003074_periodicAkltQuotientBasisStabilizes' depends on axioms: [propext, Classical.choice, Quot.sound]
-2026-12-09T19:34:12.6432966Z Build completed successfully (9048 jobs).
-2026-12-09T19:34:48.0770909Z Running Lean default kernel on solution
-2026-12-09T19:35:51.9724486Z Lean default kernel accepts the solution
-2026-12-09T19:35:51.9725266Z Your solution is okay!
-
-The original checker JSON is not yet available in this run; this is the real comparator output, not a fabricated JSON verdict.
+{"valid": true, "level": "A", "milestone": "L4", "score": 1, "message": "accepted 1/1: ['pc003074_periodicAkltQuotientBasisStabilizes']; time all:140s"}
