@@ -1,0 +1,78 @@
+name: PC-003074 registered checker JSON
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/registered-check.yml'
+      - 'scripts/check.py'
+      - 'submission/Solution.lean'
+permissions:
+  contents: read
+jobs:
+  registered-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install pinned Lean
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          export PATH="$HOME/.elan/bin:$PATH"
+          lean --version
+      - uses: actions/cache/restore@v4
+        id: lake-cache
+        with:
+          path: |
+            .lake
+            lake-manifest.json
+          key: pc3074-lake-${{ runner.os }}-${{ hashFiles('lean-toolchain', 'lakefile.toml') }}
+      - name: Initialize Mathlib if needed
+        if: steps.lake-cache.outputs.cache-hit != 'true'
+        run: |
+          lake update
+          lake exe cache get
+      - name: Verify supplied checker and prepare compatible runner paths
+        run: |
+          set -e
+          echo '12381022219390f5c32631ad61f6e7cf4ce72a83ea8f1d774676453aac7d69ab  scripts/check.py' | sha256sum -c -
+          python3 scripts/prepare_comparator.py
+          python3 scripts/assemble_solution.py /tmp/assembled-Solution.lean
+          cmp submission/Solution.lean /tmp/assembled-Solution.lean
+          sudo mkdir -p /opt/lean-env/bin
+          sudo ln -s "$HOME/.elan" /opt/lean-env/elan
+          if ! command -v bwrap; then
+            sudo apt-get update
+            sudo apt-get install -y bubblewrap
+          fi
+          mkdir -p scripts/lean
+          cp Challenge.lean lean-toolchain scripts/lean/
+          python3 - <<'PY'
+          from pathlib import Path
+          import json
+          root=Path.cwd()
+          packages=str(root/'.lake/packages')
+          project=root/'scripts/lean'
+          config=(root/'lakefile.toml').read_text()
+          config=config.replace('version = "0.1.0"', 'version = "0.1.0"\npackagesDir = '+json.dumps(packages))
+          config+='\n[[lean_lib]]\nname = "Challenge"\n\n[[lean_lib]]\nname = "Solution"\n'
+          (project/'lakefile.toml').write_text(config)
+          manifest=json.loads((root/'lake-manifest.json').read_text())
+          manifest['packagesDir']=packages
+          (project/'lake-manifest.json').write_text(json.dumps(manifest))
+          PY
+      - name: Run the supplied check.py and capture its JSON
+        run: |
+          set -o pipefail
+          python3 scripts/check.py submission | tee registered_check_output.txt
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          data=json.loads(Path('registered_check_output.txt').read_text().splitlines()[-1])
+          assert data['valid'] is True and data['level']=='A' and data['milestone']=='L4' and data['score']==1, data
+          PY
+      - name: Archive exact verdict
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: registered-check-output
+          path: registered_check_output.txt
