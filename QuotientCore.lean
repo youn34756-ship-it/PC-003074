@@ -1,6 +1,7 @@
 import Mathlib
 
 open scoped BigOperators
+open Module
 noncomputable section
 
 namespace PC003074
