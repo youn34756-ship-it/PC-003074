@@ -184,7 +184,10 @@ theorem embed_ringTensorKet {L r n : ℕ} [NeZero L] (hL : L=r+n)
       ∑ v : Word r, ∑ c : Fin n → Fin 3,
         (if b = c then h u v else 0) * (P v * Q c).trace := by
     simp only [Matrix.mulVec,dotProduct]
-    rw [← Fintype.sum_prod_type]
+    let F : Word r × (Fin n → Fin 3) → ℂ := fun p =>
+      (if b = p.2 then h u p.1 else 0) * (P p.1 * Q p.2).trace
+    change _ = ∑ v : Word r, ∑ c : Fin n → Fin 3, F (v,c)
+    rw [← Fintype.sum_prod_type F]
     refine Fintype.sum_equiv ((ringWordEquiv L).symm.trans e) _ _ ?_
     intro x
     let v := (ringWordEquiv L).symm x
