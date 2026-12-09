@@ -553,7 +553,7 @@ theorem vectorPolynomial_zero_iff {I : Type*} (N : ℕ) (v : ℕ → I → ℂ) 
       intro z
       simpa [P, Polynomial.eval_finset_sum, Polynomial.eval_monomial] using h z i
     have hc : P.coeff n = v n i := by
-      simp only [P, Polynomial.coeff_sum, Polynomial.coeff_monomial]
+      simp only [P, Polynomial.finsetSum_coeff, Polynomial.coeff_monomial]
       rw [Finset.sum_eq_single n]
       · simp
       · intro j _ hj
