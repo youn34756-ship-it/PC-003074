@@ -364,3 +364,102 @@ theorem padded_shift_iff {A : Type*} (base : A) (f g : ℤ → A)
 end PC003074
 
 #print axioms PC003074.padded_shift_iff
+
+
+namespace PC003074
+
+def cycleShift {G A : Type*} [Add G] (t : G) (w : G → A) : G → A :=
+  fun x => w (x+t)
+
+noncomputable def orbitCount {G A : Type*} [Add G] [Fintype G]
+    (w v : G → A) : ℕ := by
+  classical
+  exact ∑ t : G, if cycleShift t w = v then 1 else 0
+
+def orbitVector {G A : Type*} [Add G] [Fintype G] (w v : G → A) : ℂ :=
+  (orbitCount w v : ℂ)
+
+theorem orbitVector_nonzero_iff {G A : Type*} [Add G] [Fintype G]
+    (w v : G → A) :
+    orbitVector w v ≠ 0 ↔ ∃ t : G, cycleShift t w = v := by
+  classical
+  have h : orbitVector w v ≠ 0 ↔ orbitCount w v ≠ 0 := by
+    simp [orbitVector]
+  rw [h]
+  constructor
+  · intro hn
+    by_contra he
+    push_neg at he
+    apply hn
+    simp [orbitCount, he]
+  · rintro ⟨t, ht⟩
+    have hle : (if cycleShift t w = v then (1:ℕ) else 0) ≤
+        ∑ u : G, if cycleShift u w = v then 1 else 0 :=
+      Finset.single_le_sum (f := fun u : G => if cycleShift u w = v then 1 else 0)
+        (fun _ _ => Nat.zero_le _) (Finset.mem_univ t)
+    rw [if_pos ht] at hle
+    intro hz
+    change (∑ u : G, if cycleShift u w = v then (1:ℕ) else 0) = 0 at hz
+    omega
+
+theorem orbitVector_shift {G A : Type*} [AddGroup G] [Fintype G]
+    (t : G) (w v : G → A) :
+    orbitVector (cycleShift t w) v = orbitVector w v := by
+  classical
+  unfold orbitVector orbitCount
+  congr 1
+  refine Fintype.sum_equiv (Equiv.addRight t) _ _ ?_
+  intro u
+  have he : cycleShift u (cycleShift t w) = cycleShift (u+t) w := by
+    funext x
+    simp [cycleShift, add_assoc]
+  rw [he]
+  rfl
+
+/-- Cyclic sums of padded local product-basis patterns have the same
+linear kernel for all circumferences at least twice the support range. -/
+theorem productPatternKernel
+    {A S : Type*} [Fintype A] (base : S) (w : A → ℤ → S)
+    (r : ℤ) (support : ∀ a i, w a i ≠ base → 0 ≤ i ∧ i < r)
+    (L : ℕ) [NeZero L] (hL : 2*r ≤ (L:ℤ)) (c : A → ℂ) :
+    (∀ v : ZMod L → S, ∑ a, c a * orbitVector (fun x => w a (x.val : ℤ)) v = 0)
+      ↔
+    ∀ a, (∑ b ∈ Finset.univ.filter
+      (fun b => ∃ s : ℤ, ∀ i, w a i = w b (i+s)), c b) = 0 := by
+  classical
+  let R : A → A → Prop := fun a b => ∃ s : ℤ, ∀ i, w a i = w b (i+s)
+  let pad : A → ZMod L → S := fun a x => w a (x.val : ℤ)
+  change (∀ v, ∑ a, c a * orbitVector (pad a) v = 0) ↔
+    ∀ a, (∑ b ∈ Finset.univ.filter (R a), c b) = 0
+  apply orbit_sum_kernel R (fun a v => orbitVector (pad a) v) ?_ ?_ ?_ c
+  · intro a b hab
+    obtain ⟨t, ht⟩ := (padded_shift_iff base (w a) (w b) r L hL
+      (support a) (support b)).2 hab
+    have he : pad a = cycleShift t (pad b) := funext ht
+    funext v
+    rw [he, orbitVector_shift]
+  · intro a b v ha hn
+    by_contra hb
+    obtain ⟨t, ht⟩ := (orbitVector_nonzero_iff (pad a) v).1 ha
+    obtain ⟨u, hu⟩ := (orbitVector_nonzero_iff (pad b) v).1 hb
+    apply hn
+    apply (padded_shift_iff base (w a) (w b) r L hL (support a) (support b)).1
+    refine ⟨u-t, ?_⟩
+    intro x
+    have hh := congrFun (ht.trans hu.symm) (x-t)
+    change pad a (x-t+t) = pad b (x-t+u) at hh
+    rw [sub_add_cancel] at hh
+    change pad a x = pad b (x+(u-t))
+    rw [hh]
+    congr 1
+    abel
+  · intro a
+    refine ⟨pad a, (orbitVector_nonzero_iff _ _).2 ⟨0, ?_⟩⟩
+    funext x
+    simp [cycleShift]
+
+end PC003074
+
+#print axioms PC003074.orbitVector_nonzero_iff
+#print axioms PC003074.orbitVector_shift
+#print axioms PC003074.productPatternKernel
