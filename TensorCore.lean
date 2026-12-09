@@ -781,7 +781,10 @@ theorem tensorLift_inverse_columns {I A : Type*} [Fintype I] [DecidableEq I]
     (v w : I → A) :
     (tensorLift (I := I) K).mulVec (fun x => ∏ i : I, J (x i) (v i)) w =
       if w = v then 1 else 0 := by
-  rw [tensorLift_product_action]
+  calc
+    _ = ∏ i : I, (K.mulVec (fun a => J a (v i))) (w i) :=
+      tensorLift_product_action K (fun i a => J a (v i)) w
+    _ = _ := ?_
   have he (i : I) : K.mulVec (fun a => J a (v i)) (w i) =
       if w i = v i then 1 else 0 := by
     change (K*J) (w i) (v i) = _
