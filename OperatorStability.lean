@@ -115,8 +115,8 @@ theorem cyclicVec_translate {L r : ℕ} [NeZero L] (h : SpinOperator r)
 
 def opBase : OpAlphabet := (0,0)
 
-def opShift (x y : OpAlphabet) : ℂ :=
-  if y = opBase ∧ x.1 = x.2 ∧ x ≠ opBase then 1 else 0
+def opShift : Matrix OpAlphabet OpAlphabet ℂ :=
+  fun x y => if y = opBase ∧ x.1 = x.2 ∧ x ≠ opBase then 1 else 0
 
 def opJ : Matrix OpAlphabet OpAlphabet ℂ := 1 + opShift
 def opK : Matrix OpAlphabet OpAlphabet ℂ := 1 - opShift
