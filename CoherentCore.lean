@@ -100,7 +100,11 @@ theorem exp_raiseSum_tensorKet {L : ℕ} (A : Fin L → Fin 3 → VirtualMat)
   classical
   induction s using Finset.induction_on with
   | empty =>
-    simp [modifiedTensors, tensorKet]
+    have he : modifiedTensors A c ∅ = A := by
+      funext i a
+      simp [modifiedTensors]
+    rw [he]
+    simp
   | @insert j s hj ih =>
     rw [Finset.sum_insert hj, IsNilpotent.exp_add_of_commute
       (Commute.sum_right _ _ _ (fun i _ => scaledRaise_commute (c j) (c i) j i))
