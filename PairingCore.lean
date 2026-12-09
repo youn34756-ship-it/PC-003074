@@ -36,15 +36,17 @@ def pairWordEquiv (m : ℕ) : Word (2*m) ≃ (Fin m → BlockAlphabet) where
     obtain ⟨⟨i,a⟩,rfl⟩ := (pairSiteEquiv m).surjective j
     change (if ((pairSiteEquiv m).symm (pairSiteEquiv m (i,a))).2 = 0 then _ else _) = _
     rw [Equiv.symm_apply_apply]
-    fin_cases a <;> simp [pairSiteEquiv]
+    fin_cases a <;> simp [pairSiteEquiv] <;> rfl
   right_inv w := by
     funext i
     apply Prod.ext
-    · change (if ((pairSiteEquiv m).symm (pairSiteEquiv m (i,0))).2 = 0 then _ else _) = _
-      rw [Equiv.symm_apply_apply]
+    · have h : (pairSiteEquiv m).symm (pairSite i 0) = (i,0) := (pairSiteEquiv m).symm_apply_apply (i,0)
+      change (if ((pairSiteEquiv m).symm (pairSite i 0)).2 = 0 then _ else _) = _
+      rw [h]
       simp
-    · change (if ((pairSiteEquiv m).symm (pairSiteEquiv m (i,1))).2 = 0 then _ else _) = _
-      rw [Equiv.symm_apply_apply]
+    · have h : (pairSiteEquiv m).symm (pairSite i 1) = (i,1) := (pairSiteEquiv m).symm_apply_apply (i,1)
+      change (if ((pairSiteEquiv m).symm (pairSite i 1)).2 = 0 then _ else _) = _
+      rw [h]
       simp
 
 def pairedDensity {r k : ℕ} (hk : 0 < k) (h : SpinOperator r) :
