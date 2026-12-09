@@ -878,13 +878,13 @@ theorem longComplement_trace_separating (z : ℂ) (p : Bool) (n : ℕ)
   have ht : ∀ a : BlockAlphabet,
       (Z*D * physicalBlock (if p then -z else z) a).trace = 0 := by
     intro a
-    have hh := h (a.1 :: a.2 :: List.replicate n (1 : Fin 3)) (by simp; omega)
+    have hh := h (a.1 :: a.2 :: List.replicate n (1 : Fin 3)) (by simp)
     have he : alternatingProduct (staggeredTensor z) p
         (a.1 :: a.2 :: List.replicate n (1 : Fin 3)) =
         physicalBlock (if p then -z else z) a * Z := by
       cases p <;>
         simp [alternatingProduct, staggeredTensor, physicalBlock, zeroWord_product, Z, mul_assoc]
-    rw [he, ← mul_assoc, Matrix.trace_mul_comm Z (D * physicalBlock (if p then -z else z) a)] at hh
+    rw [he, ← mul_assoc, Matrix.trace_mul_comm (D * physicalBlock (if p then -z else z) a) Z] at hh
     simpa [mul_assoc] using hh
   have hzero := twoSite_trace_separating (if p then -z else z) (Z*D) ht
   calc
