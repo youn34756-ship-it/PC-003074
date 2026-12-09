@@ -215,6 +215,26 @@ theorem raiseOne_embed_action {L : ℕ} (j : Fin L) (ψ : Word L → ℂ)
     · simp
   · simp [h]
 
+/-- The scalar-space preimage imposes just the common-scalar condition:
+representability is automatic on the local-density domain. -/
+theorem scalarSpace_preimage_iff (L r : ℕ) (h : HermitianDensity r) :
+    h ∈ (scalarSpace L r).comap (sumDensityLinear L r) ↔
+    actsByCommonScalar (translateSum L (h : SpinOperator r)) := by
+  change sumDensityLinear L r h ∈ scalarSpace L r ↔ _
+  rw [scalarSpace_iff]
+  constructor
+  · exact fun x => by simpa using x.1
+  · intro x
+    refine ⟨?_, (h : SpinOperator r), h.property, ?_⟩
+    · simpa using x
+    · simp
+
+/-- Every operator in the scalar space has a Hermitian density preimage. -/
+theorem scalarSpace_range (L r : ℕ) :
+    scalarSpace L r ≤ LinearMap.range (sumDensityLinear L r) := by
+  intro H hH
+  exact hH.2
+
 end
 
 end PhysicsCommons.PC003074
@@ -226,3 +246,6 @@ end PhysicsCommons.PC003074
 #print axioms PhysicsCommons.PC003074.typeI_preimage
 
 #print axioms PhysicsCommons.PC003074.raiseOne_embed_action
+
+#print axioms PhysicsCommons.PC003074.scalarSpace_preimage_iff
+#print axioms PhysicsCommons.PC003074.scalarSpace_range
