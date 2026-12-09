@@ -26,7 +26,8 @@ theorem localWordMatrix_cons {r : ℕ} (z : ℂ) (a : Fin 3) (w : Word r) :
   congr 1
   funext i
   rw [pow_succ]
-  ring_nf
+  congr 1
+  ring
 
 theorem localWordMatrix_zeros (r : ℕ) (z : ℂ) :
     localWordMatrix z (fun _ : Fin r => 1) = aZero^r := by
@@ -119,8 +120,9 @@ theorem localScalar_fixed {m r n : ℕ} [NeZero (2*m)]
         (localWordMatrix p (E w).1 * localWordMatrix q (E w).2).trace := by
     rw [rationalKet_ring]
     unfold ringTensorKet
-    rw [← ringTrace_cut (fun x => rationalRingTensor z x (w x)) t,hL,ringMatProd_add,
-      ringMatProd_rational,ringMatProd_rational]
+    rw [← ringTrace_cut (fun x => rationalRingTensor z x (w x)) t]
+    have he := congrArg (fun l => ringMatProd (fun x => rationalRingTensor z x (w x)) t l) hL
+    rw [he,ringMatProd_add,ringMatProd_rational,ringMatProd_rational]
     congr 2
     · rfl
     · unfold E splitRingWord
