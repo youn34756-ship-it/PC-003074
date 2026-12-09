@@ -257,7 +257,7 @@ theorem rationalKet_eq_coherentKet (L : ℕ) (z : ℂ) :
     rw [List.map_ofFn]
     congr 1
     funext j
-    simp only [T,modifiedTensors,Finset.mem_univ,ite_true,rationalGauge_tensor]
+    simp only [Function.comp_apply,T,modifiedTensors,Finset.mem_univ,ite_true,rationalGauge_tensor]
   change (List.ofFn (fun j : Fin L => physicalA (z * (-1:ℂ)^j.val) (w j))).prod.trace =
     (List.ofFn T).prod.trace
   rw [he,rationalGauge_list,rationalGauge_trace]
