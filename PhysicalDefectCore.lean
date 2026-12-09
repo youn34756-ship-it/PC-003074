@@ -233,3 +233,53 @@ end PC003074
 #print axioms PC003074.splitRingProduct
 #print axioms PC003074.physicalDefect_transform
 #print axioms PC003074.physicalDefect_kernel_stable
+
+namespace PC003074
+
+/-- Row-oriented matrix for an invertible coordinate change on the
+physical alphabet. Its inverse is the matrix of the inverse change. -/
+def changeRows {A : Type*} [DecidableEq A]
+    (e : (A → ℂ) ≃ₗ[ℂ] (A → ℂ)) : Matrix A A ℂ :=
+  fun a b => e (Pi.single a 1) b
+
+theorem changeRows_mul_inverse {A : Type*} [Fintype A] [DecidableEq A]
+    (e : (A → ℂ) ≃ₗ[ℂ] (A → ℂ)) :
+    changeRows e.symm * changeRows e = 1 := by
+  classical
+  ext a b
+  have hexpand (v : A → ℂ) : (∑ i : A, v i • Pi.single i 1) = v := by
+    funext j
+    simp [Finset.sum_apply, Pi.smul_apply, Pi.single_apply, smul_eq_mul]
+  have h := congrFun (e.apply_symm_apply (Pi.single a (1 : ℂ))) b
+  calc
+    (changeRows e.symm * changeRows e) a b =
+        (∑ i : A, e.symm (Pi.single a 1) i * e (Pi.single i 1) b) := rfl
+    _ = e (∑ i : A, e.symm (Pi.single a 1) i • Pi.single i 1) b := by
+      simp [map_sum, map_smul, Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
+    _ = (1 : Matrix A A ℂ) a b := by
+      rw [hexpand, e.apply_symm_apply]
+      simp [Pi.single_apply, Matrix.one_apply]
+
+/-- The exact blocked defect theorem applies to the physical AKLT tensor
+for every complex coherent parameter, including degenerate parameters. -/
+theorem akltBlock_defect_kernel_stable {L M k q q' : ℕ}
+    [NeZero L] [NeZero M]
+    (hL : L = k+1+q) (hM : M = k+1+q')
+    (hlargeL : 2*(k+1) ≤ L) (hlargeM : 2*(k+1) ≤ M)
+    (z : ℂ) (D : (Fin k → BlockAlphabet) → VirtualMat) :
+    (∀ w : ZMod L → BlockAlphabet, ∑ t : ZMod L,
+      physicalDefectTrace (q+1) (physicalBlock z) D t w = 0) ↔
+    (∀ w : ZMod M → BlockAlphabet, ∑ t : ZMod M,
+      physicalDefectTrace (q'+1) (physicalBlock z) D t w = 0) := by
+  obtain ⟨e,he⟩ := physicalBlock_canonicalize z
+  have hA : changedSiteTensor (changeRows e) (physicalBlock z) = canonicalBlock := by
+    funext a
+    exact he a
+  exact physicalDefect_kernel_stable hL hM hlargeL hlargeM
+    (changeRows e) (changeRows e.symm) (changeRows_mul_inverse e)
+    (physicalBlock z) hA D
+
+end PC003074
+
+#print axioms PC003074.changeRows_mul_inverse
+#print axioms PC003074.akltBlock_defect_kernel_stable
