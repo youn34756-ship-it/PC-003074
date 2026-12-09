@@ -652,3 +652,86 @@ end PC003074
 #print axioms PC003074.siteRaise_square
 #print axioms PC003074.siteRaise_commute
 #print axioms PC003074.tower_coherent_scalar_iff
+
+
+namespace PC003074
+
+/-- Product of the same coordinate map at every site. -/
+def tensorLift {I A : Type*} [Fintype I] (K : Matrix A A ℂ) :
+    Matrix (I → A) (I → A) ℂ :=
+  fun w v => ∏ i : I, K (w i) (v i)
+
+theorem tensorLift_mul {I A : Type*} [Fintype I] [Fintype A]
+    (K J : Matrix A A ℂ) :
+    tensorLift (I := I) K * tensorLift J = tensorLift (K*J) := by
+  classical
+  ext w v
+  simp only [Matrix.mul_apply, tensorLift]
+  rw [Fintype.prod_sum]
+  apply Finset.sum_congr rfl
+  intro x _
+  rw [Finset.prod_mul_distrib]
+
+theorem tensorLift_one {I A : Type*} [Fintype I] [DecidableEq A] :
+    tensorLift (I := I) (1 : Matrix A A ℂ) = 1 := by
+  classical
+  ext w v
+  by_cases h : w = v
+  · subst v
+    simp [tensorLift, Matrix.one_apply]
+  · have he : ∃ i, w i ≠ v i := by
+      by_contra hn
+      push_neg at hn
+      exact h (funext hn)
+    obtain ⟨i, hi⟩ := he
+    have hz : (∏ j : I, (1 : Matrix A A ℂ) (w j) (v j)) = 0 := by
+      apply Finset.prod_eq_zero (Finset.mem_univ i)
+      simp [Matrix.one_apply, hi]
+    simpa [tensorLift, Matrix.one_apply, h] using hz
+
+theorem tensorLift_preserves_zero {I A : Type*} [Fintype I] [Fintype A]
+    [DecidableEq A] (K J : Matrix A A ℂ) (h : J*K = 1)
+    (ψ : (I → A) → ℂ) :
+    (tensorLift (I := I) K).mulVec ψ = 0 ↔ ψ = 0 := by
+  classical
+  have hj : tensorLift (I := I) J * tensorLift K = 1 := by
+    rw [tensorLift_mul, h, tensorLift_one]
+  constructor
+  · intro hψ
+    have h' := congrArg (fun v => (tensorLift (I := I) J).mulVec v) hψ
+    simpa [Matrix.mulVec_mulVec, hj] using h'
+  · intro hψ
+    simp [hψ]
+
+/-- A single bond vector has just two equal nonzero coordinates. One
+elementary row operation sends it to the distinguished product basis state. -/
+def bondNormalize : (BlockAlphabet → ℂ) ≃ₗ[ℂ] (BlockAlphabet → ℂ) where
+  toFun v p := if p = (1,1) then v p - v (0,0) else v p
+  invFun v p := if p = (1,1) then v p + v (0,0) else v p
+  left_inv v := by
+    funext p
+    by_cases hp : p = (1,1) <;> simp [hp]
+  right_inv v := by
+    funext p
+    by_cases hp : p = (1,1) <;> simp [hp]
+  map_add' x y := by
+    funext p
+    by_cases hp : p = (1,1) <;> simp [hp] <;> ring
+  map_smul' c x := by
+    funext p
+    by_cases hp : p = (1,1) <;> simp [hp, mul_sub]
+
+theorem bondNormalize_reference :
+    bondNormalize (fun p : BlockAlphabet => bond p.1 p.2) =
+      (Pi.single ((0,0) : BlockAlphabet) 1 : BlockAlphabet → ℂ) := by
+  funext p
+  rcases p with ⟨a,b⟩
+  fin_cases a <;> fin_cases b <;>
+    simp [bondNormalize, bond, leg, Fin.sum_univ_two, Pi.single_apply]
+
+end PC003074
+
+#print axioms PC003074.tensorLift_mul
+#print axioms PC003074.tensorLift_one
+#print axioms PC003074.tensorLift_preserves_zero
+#print axioms PC003074.bondNormalize_reference
