@@ -191,3 +191,29 @@ end PC003074
 #print axioms PC003074.complement_window
 #print axioms PC003074.complement_product
 #print axioms PC003074.blockedDefectTrace_eq_insert
+
+
+namespace PC003074
+
+theorem bondRef_base : bondRef ((0,0) : BlockAlphabet) = 1 := by
+  simp [bondRef, bond, leg, Fin.sum_univ_two]
+
+/-- For any fixed blocked insertion, its exact cyclic null condition is
+independent of circumference once both circumferences exceed twice the
+affected bond window. No gauge condition on D is required. -/
+theorem blockedDefect_kernel_stable {L M k q q' : ℕ}
+    [NeZero L] [NeZero M]
+    (hL : L = k+1+q) (hM : M = k+1+q')
+    (hlargeL : 2*(k+1) ≤ L) (hlargeM : 2*(k+1) ≤ M)
+    (D : (Fin k → BlockAlphabet) → VirtualMat) :
+    (∀ b : ZMod L → BlockAlphabet, ∑ t : ZMod L,
+      blockedDefectTrace q D t b = 0) ↔
+    (∀ b : ZMod M → BlockAlphabet, ∑ t : ZMod M,
+      blockedDefectTrace q' D t b = 0) := by
+  simp only [blockedDefectTrace_eq_insert hL, blockedDefectTrace_eq_insert hM]
+  exact ringTranslate_normalized_stable hlargeL hlargeM bondRef
+    ((0,0) : BlockAlphabet) bondRef_base (defectLocal D)
+
+end PC003074
+
+#print axioms PC003074.blockedDefect_kernel_stable
