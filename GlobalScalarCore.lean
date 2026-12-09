@@ -146,7 +146,7 @@ theorem translateAction_paired {m k n r : ℕ} [NeZero m] [NeZero (2*m)]
       rw [pairRingSite_shift]
       rfl
   rw [hu]
-  have hstart : T+(2*k:ℕ) = pairRingSite (t+(k:ZMod m)) 0 := by
+  have hstart : T+((2*k:ℕ):ZMod (2*m)) = pairRingSite (t+(k:ZMod m)) 0 := by
     rw [pairRingSite_shift]
     rfl
   rw [hstart,ringMatProd_paired]
