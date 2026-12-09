@@ -551,7 +551,7 @@ theorem vectorPolynomial_zero_iff {I : Type*} (N : ℕ) (v : ℕ → I → ℂ) 
     have hP : P = 0 := by
       apply Polynomial.funext
       intro z
-      simpa [P, Polynomial.eval_monomial] using h z i
+      simpa [P, Polynomial.eval_finset_sum, Polynomial.eval_monomial] using h z i
     have hc : P.coeff n = v n i := by
       simp only [P, Polynomial.coeff_sum, Polynomial.coeff_monomial]
       rw [Finset.sum_eq_single n]
@@ -581,7 +581,9 @@ def siteRaise {L : ℕ} (j : Fin L) : Module.End ℂ (Ket L) where
 
 theorem siteRaise_square {L : ℕ} (j : Fin L) :
     (siteRaise j)^2 = 0 := by
-  ext ψ w
+  apply LinearMap.ext
+  intro ψ
+  funext w
   change siteRaise j (siteRaise j ψ) w = 0
   by_cases h : w j = 0 <;> simp [siteRaise, h]
 
@@ -591,7 +593,9 @@ theorem siteRaise_commute {L : ℕ} (j k : Fin L) :
   · subst k
     exact Commute.refl _
   show siteRaise j * siteRaise k = siteRaise k * siteRaise j
-  ext ψ w
+  apply LinearMap.ext
+  intro ψ
+  funext w
   change siteRaise j (siteRaise k ψ) w = siteRaise k (siteRaise j ψ) w
   by_cases hj : w j = 0 <;> by_cases hk : w k = 0 <;>
     simp [siteRaise, hj, hk, Function.update_of_ne h, Function.update_of_ne h.symm,
