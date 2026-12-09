@@ -464,3 +464,100 @@ end PC003074
 #print axioms PC003074.orbitVector_nonzero_iff
 #print axioms PC003074.orbitVector_shift
 #print axioms PC003074.productPatternKernel
+
+
+namespace PC003074
+
+/-- Zero-extension of a local word to the integer line. -/
+def extendWord {S : Type*} {r : ℕ} (base : S) (a : Fin r → S) (i : ℤ) : S :=
+  if h : 0 ≤ i ∧ i < (r : ℤ) then a ⟨i.toNat, by omega⟩ else base
+
+theorem extendWord_support {S : Type*} {r : ℕ} (base : S) (a : Fin r → S)
+    (i : ℤ) (h : extendWord base a i ≠ base) : 0 ≤ i ∧ i < (r : ℤ) := by
+  by_contra hh
+  exact h (dif_neg hh)
+
+def ringPad {S : Type*} {r L : ℕ} (base : S) (a : Fin r → S) : ZMod L → S :=
+  fun x => extendWord base a (x.val : ℤ)
+
+def ringWindow {r L : ℕ} (t : ZMod L) (i : Fin r) : ZMod L :=
+  t + (i.val : ZMod L)
+
+theorem ringWindow_injective {r L : ℕ} [NeZero L] (hr : r ≤ L) (t : ZMod L) :
+    Function.Injective (ringWindow (r := r) t) := by
+  intro i j hij
+  have h : (i.val : ZMod L) = (j.val : ZMod L) := add_left_cancel hij
+  have he := congrArg ZMod.val h
+  rw [ZMod.val_natCast_of_lt (lt_of_lt_of_le i.isLt hr),
+    ZMod.val_natCast_of_lt (lt_of_lt_of_le j.isLt hr)] at he
+  exact Fin.ext he
+
+def ringPattern {S : Type*} {r L : ℕ} (base : S) (a : Fin r → S) (t : ZMod L) :
+    ZMod L → S := cycleShift (-t) (ringPad base a)
+
+theorem ringPattern_on {S : Type*} {r L : ℕ} [NeZero L] (hr : r ≤ L)
+    (base : S) (a : Fin r → S) (t : ZMod L) (i : Fin r) :
+    ringPattern base a t (ringWindow t i) = a i := by
+  have h : ringWindow t i + -t = (i.val : ZMod L) := by
+    unfold ringWindow
+    abel
+  simp only [ringPattern, cycleShift, ringPad, h,
+    ZMod.val_natCast_of_lt (lt_of_lt_of_le i.isLt hr)]
+  unfold extendWord
+  rw [dif_pos ⟨by positivity, by exact_mod_cast i.isLt⟩]
+  congr
+
+theorem ringPattern_off {S : Type*} {r L : ℕ} [NeZero L] (base : S)
+    (a : Fin r → S) (t x : ZMod L) (hx : ¬ ∃ i : Fin r, ringWindow t i = x) :
+    ringPattern base a t x = base := by
+  by_contra hn
+  have h := extendWord_support base a ((x + -t).val : ℤ) hn
+  have hlt : (x + -t).val < r := by exact_mod_cast h.2
+  apply hx
+  refine ⟨⟨(x + -t).val,hlt⟩, ?_⟩
+  simp only [ringWindow, ZMod.natCast_zmod_val]
+  abel
+
+open scoped Classical in
+/-- The sum of one-hot padded words over all positions is the orbit vector. -/
+theorem ringPattern_count {S : Type*} {r L : ℕ} [NeZero L]
+    (base : S) (a : Fin r → S) (w : ZMod L → S) :
+    (∑ t : ZMod L, if w = ringPattern base a t then (1 : ℂ) else 0) =
+      orbitVector (ringPad base a) w := by
+  classical
+  unfold orbitVector orbitCount
+  push_cast
+  refine Fintype.sum_equiv (Equiv.neg _) _ _ ?_
+  intro t
+  simp [ringPattern, eq_comm]
+
+open scoped Classical in
+/-- Exact stable kernel criterion for a cyclic sum of arbitrary local
+coefficient vectors in a one-hot product basis. -/
+theorem ringPattern_sum_kernel {S : Type*} [Fintype S] {r L : ℕ} [NeZero L]
+    (base : S) (hL : 2*r ≤ L) (c : (Fin r → S) → ℂ) :
+    (∀ w : ZMod L → S,
+      ∑ t : ZMod L, ∑ a : Fin r → S,
+        c a * (if w = ringPattern base a t then (1 : ℂ) else 0) = 0) ↔
+      ∀ a : Fin r → S,
+        (∑ b ∈ Finset.univ.filter (fun b =>
+          ∃ s : ℤ, ∀ i, extendWord base a i = extendWord base b (i+s)), c b) = 0 := by
+  classical
+  have he (w : ZMod L → S) :
+      (∑ t : ZMod L, ∑ a : Fin r → S,
+        c a * (if w = ringPattern base a t then (1 : ℂ) else 0)) =
+      ∑ a : Fin r → S, c a * orbitVector (ringPad base a) w := by
+    rw [Finset.sum_comm]
+    apply Finset.sum_congr rfl
+    intro a _
+    rw [← Finset.mul_sum, ringPattern_count]
+  simp only [he]
+  exact productPatternKernel base (extendWord base) (r : ℤ)
+    (fun a i => extendWord_support base a i) L (by exact_mod_cast hL) c
+
+end PC003074
+
+#print axioms PC003074.ringWindow_injective
+#print axioms PC003074.ringPattern_on
+#print axioms PC003074.ringPattern_off
+#print axioms PC003074.ringPattern_sum_kernel
