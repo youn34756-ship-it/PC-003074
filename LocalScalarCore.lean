@@ -62,7 +62,9 @@ theorem rationalRingTensor_shift {m : ℕ} [NeZero (2*m)]
     rationalRingTensor z (t+(i : ZMod (2*m))) a =
       physicalA ((z*(-1:ℂ)^t.val)*(-1:ℂ)^i) a := by
   have hv : (t+(i : ZMod (2*m))).val = (t.val+i)%(2*m) := by
-    rw [← ZMod.natCast_zmod_val t,← Nat.cast_add,ZMod.val_natCast]
+    calc
+      _ = (((t.val+i : ℕ) : ZMod (2*m))).val := by rw [Nat.cast_add,ZMod.natCast_zmod_val]
+      _ = _ := ZMod.val_natCast _ _
   unfold rationalRingTensor
   rw [hv,sign_mod_even,pow_add,mul_assoc]
 
@@ -114,10 +116,11 @@ theorem localScalar_fixed {m r n : ℕ} [NeZero (2*m)]
       (embed h j).mulVec (rationalKet (2*m) z) (ringWordEquiv (2*m) w) =
         (localDensityTensor h p (E w).1 * localWordMatrix q (E w).2).trace := by
     rw [hk,embed_ringTensorKet hL,localTensorInsertion_rational,ringMatProd_rational]
-    congr 2
-    unfold E splitRingWord
-    funext i
-    simp [Nat.cast_add,add_assoc]
+    have hw : (fun i : Fin n => w (t+(r : ZMod (2*m))+(i.val : ZMod (2*m)))) = (E w).2 := by
+      funext i
+      simp [E,splitRingWord,Nat.cast_add,add_assoc]
+    change (localDensityTensor h p (E w).1 * localWordMatrix q (fun i : Fin n => w (t+(r : ZMod (2*m))+(i.val : ZMod (2*m))))).trace = _
+    rw [hw]
   have hb (w : ZMod (2*m) → Fin 3) :
       rationalKet (2*m) z (ringWordEquiv (2*m) w) =
         (localWordMatrix p (E w).1 * localWordMatrix q (E w).2).trace := by
@@ -126,10 +129,11 @@ theorem localScalar_fixed {m r n : ℕ} [NeZero (2*m)]
     rw [← ringTrace_cut (fun x => rationalRingTensor z x (w x)) t]
     have he := congrArg (fun l => ringMatProd (fun x => rationalRingTensor z x (w x)) t l) hL
     rw [he,ringMatProd_add,ringMatProd_rational,ringMatProd_rational]
-    congr 2
-    unfold E splitRingWord
-    funext i
-    simp [Nat.cast_add,add_assoc]
+    have hw : (fun i : Fin n => w (t+(r : ZMod (2*m))+(i.val : ZMod (2*m)))) = (E w).2 := by
+      funext i
+      simp [E,splitRingWord,Nat.cast_add,add_assoc]
+    change (localWordMatrix p (E w).1 * localWordMatrix q (fun i : Fin n => w (t+(r : ZMod (2*m))+(i.val : ZMod (2*m))))).trace = _
+    rw [hw]
   constructor
   · intro he u
     apply sub_eq_zero.mp
@@ -158,9 +162,7 @@ theorem localScalar_tower {m r : ℕ} [NeZero (2*m)] (hr : r+2 ≤ 2*m)
       ∃ e : ℝ, ∀ z : ℂ, ∀ u : Word r,
         localDensityTensor h z u = (e:ℂ) • localWordMatrix z u := by
   unfold actsByCommonScalar
-  congr 1
-  funext e
-  apply propext
+  refine exists_congr (fun e => ?_)
   rw [← coherentKet_scalar_iff]
   simp only [← rationalKet_eq_coherentKet]
   let s := (-1:ℂ)^(siteEquiv (2*m) j).val
