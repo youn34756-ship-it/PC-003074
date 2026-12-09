@@ -53,6 +53,12 @@ jobs:
           lake env lean Solution.lean 2>&1 | tee Solution.log
           if grep -E 'sorryAx|declaration uses .sorry.' Solution.log; then exit 1; fi
           grep -F "'pc003074_periodicAkltQuotientBasisStabilizes' depends on axioms: [propext, Classical.choice, Quot.sound]" Solution.log
+      - name: Archive Lean-verified standalone solution
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lean-verified-Solution
+          path: Solution.lean
       - name: Compare against original registered declarations
         if: success()
         run: |
