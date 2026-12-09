@@ -318,10 +318,9 @@ theorem blockSite_comp {L m r : ℕ} (j : Fin L) (o : Fin m)
     blockSite j (blockSite o i) = blockSite (blockSite j o) i := by
   apply Fin.ext
   change (j.val+(o.val+i.val)%m)%L = ((j.val+o.val)%L+i.val)%L
-  rw [Nat.mod_eq_of_lt (by omega : o.val+i.val<m)]
+  rw [Nat.mod_eq_of_lt (by omega : o.val + i.val < m)]
   rw [Nat.add_mod_mod]
-  congr 1
-  omega
+  congr 1 <;> omega
 
 /-- Padding a local operator by identities and subsequently placing the
 padded density on the ring is the original local placement. -/
