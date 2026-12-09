@@ -153,3 +153,84 @@ end PC003074
 #print axioms PC003074.ringInsert_expansion
 #print axioms PC003074.ringTranslate_transform
 #print axioms PC003074.ringTranslate_kernel
+
+
+namespace PC003074
+
+/-- Change any nonzero reference with one normalized coordinate to the
+one-hot reference. The correction has square zero. -/
+def referenceShift {S : Type*} [DecidableEq S] (ref : S → ℂ) (base : S) :
+    Matrix S S ℂ :=
+  fun x y => if y = base ∧ x ≠ base then ref x else 0
+
+def referenceJ {S : Type*} [DecidableEq S] (ref : S → ℂ) (base : S) :
+    Matrix S S ℂ := 1 + referenceShift ref base
+
+def referenceK {S : Type*} [DecidableEq S] (ref : S → ℂ) (base : S) :
+    Matrix S S ℂ := 1 - referenceShift ref base
+
+theorem referenceShift_square {S : Type*} [Fintype S] [DecidableEq S]
+    (ref : S → ℂ) (base : S) :
+    referenceShift ref base * referenceShift ref base = 0 := by
+  ext x y
+  simp only [Matrix.mul_apply, Matrix.zero_apply]
+  apply Finset.sum_eq_zero
+  intro z _
+  by_cases hz : z = base
+  · subst z
+    simp [referenceShift]
+  · simp [referenceShift,hz]
+
+theorem referenceKJ {S : Type*} [Fintype S] [DecidableEq S]
+    (ref : S → ℂ) (base : S) :
+    referenceK ref base * referenceJ ref base = 1 := by
+  unfold referenceK referenceJ
+  rw [sub_mul, mul_add, mul_add, one_mul, one_mul, mul_one,
+    referenceShift_square, add_zero]
+  abel
+
+theorem referenceJK {S : Type*} [Fintype S] [DecidableEq S]
+    (ref : S → ℂ) (base : S) :
+    referenceJ ref base * referenceK ref base = 1 := by
+  unfold referenceK referenceJ
+  rw [add_mul, mul_sub, mul_sub, one_mul, one_mul, mul_one,
+    referenceShift_square, sub_zero]
+  abel
+
+theorem referenceJ_column {S : Type*} [DecidableEq S]
+    (ref : S → ℂ) (base : S) (h : ref base = 1) :
+    (fun x => referenceJ ref base x base) = ref := by
+  funext x
+  by_cases hx : x = base
+  · subst x
+    simp [referenceJ, referenceShift, h, Matrix.one_apply]
+  · simp [referenceJ, referenceShift, hx, Matrix.one_apply]
+
+open scoped Classical in
+theorem ringTranslate_normalized_kernel {S : Type*} [Fintype S] [DecidableEq S]
+    {L r : ℕ} [NeZero L] (hL : 2*r ≤ L)
+    (ref : S → ℂ) (base : S) (href : ref base = 1)
+    (h : (Fin r → S) → ℂ) :
+    (∀ w : ZMod L → S, ringTranslate ref h w = 0) ↔
+      ∀ a : Fin r → S,
+        (∑ b ∈ Finset.univ.filter (fun b =>
+          ∃ s : ℤ, ∀ i, extendWord base a i = extendWord base b (i+s)),
+          (tensorLift (I := Fin r) (referenceK ref base)).mulVec h b) = 0 := by
+  simpa only [referenceJ_column ref base href] using
+    ringTranslate_kernel hL (referenceK ref base) (referenceJ ref base)
+      (referenceKJ ref base) (referenceJK ref base) base h
+
+theorem ringTranslate_normalized_stable {S : Type*} [Fintype S] [DecidableEq S]
+    {L M r : ℕ} [NeZero L] [NeZero M] (hL : 2*r ≤ L) (hM : 2*r ≤ M)
+    (ref : S → ℂ) (base : S) (href : ref base = 1)
+    (h : (Fin r → S) → ℂ) :
+    (∀ w : ZMod L → S, ringTranslate ref h w = 0) ↔
+    (∀ w : ZMod M → S, ringTranslate ref h w = 0) :=
+  (ringTranslate_normalized_kernel hL ref base href h).trans
+    (ringTranslate_normalized_kernel hM ref base href h).symm
+
+end PC003074
+
+#print axioms PC003074.referenceKJ
+#print axioms PC003074.referenceJK
+#print axioms PC003074.ringTranslate_normalized_stable
