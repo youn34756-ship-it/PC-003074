@@ -164,3 +164,106 @@ theorem basis_of_stable_preimages
 end PC003074
 
 #print axioms PC003074.basis_of_stable_preimages
+
+
+namespace PC003074
+
+/-- A finite family of equal-or-disjoint nonzero orbit vectors has a kernel
+described by the coefficient sums over its orbit classes. This criterion
+is independent of the ambient chain length whenever the orbit relation is. -/
+theorem orbit_sum_kernel {A B : Type*} [Fintype A]
+    (R : A → A → Prop) [DecidableRel R] (f : A → B → ℂ)
+    (same : ∀ a a', R a a' → f a = f a')
+    (disjoint : ∀ a a' b, f a b ≠ 0 → ¬R a a' → f a' b = 0)
+    (nonzero : ∀ a, ∃ b, f a b ≠ 0) (c : A → ℂ) :
+    (∀ b, ∑ a, c a * f a b = 0) ↔
+      ∀ a, ∑ x ∈ Finset.univ.filter (R a), c x = 0 := by
+  classical
+  have hs (a : A) (b : B) (hn : f a b ≠ 0) :
+      (∑ x, c x * f x b) =
+        (∑ x ∈ Finset.univ.filter (R a), c x) * f a b := by
+    rw [Finset.sum_mul, Finset.sum_filter]
+    apply Finset.sum_congr rfl
+    intro x _
+    by_cases hx : R a x
+    · simp [hx, ← same a x hx]
+    · simp [hx, disjoint a x b hn hx]
+  constructor
+  · intro h a
+    obtain ⟨b, hb⟩ := nonzero a
+    have hz : (∑ x ∈ Finset.univ.filter (R a), c x) * f a b = 0 := by
+      rw [← hs a b hb, h b]
+    exact (mul_eq_zero.mp hz).resolve_right hb
+  · intro h b
+    by_cases hn : ∃ a, f a b ≠ 0
+    · obtain ⟨a, ha⟩ := hn
+      rw [hs a b ha, h a, zero_mul]
+    · push_neg at hn
+      simp [hn]
+
+/-- A multiple of the modulus with absolute value less than it is zero. -/
+theorem short_modEq {a b n : ℤ} (h : a ≡ b [ZMOD n])
+    (hlo : -n < a-b) (hhi : a-b < n) : a = b := by
+  have h0 : a-b ≡ 0 [ZMOD n] := by
+    simpa using h.sub (Int.ModEq.refl b)
+  have hd : n ∣ a-b := Int.modEq_zero_iff_dvd.mp h0
+  by_cases hp : 0 ≤ a-b
+  · have hz := Int.emod_eq_zero_of_dvd hd
+    rw [Int.emod_eq_of_lt hp hhi] at hz
+    omega
+  · have hd' : n ∣ -(a-b) := dvd_neg.mpr hd
+    have hz := Int.emod_eq_zero_of_dvd hd'
+    rw [Int.emod_eq_of_lt (by omega : 0 ≤ -(a-b)) (by omega : -(a-b) < n)] at hz
+    omega
+
+/-- For support contained in a window of width r, a circular translation
+matching non-base symbols lifts to one integer translation once L≥2r.
+No assumption about the number of non-base symbols is needed. -/
+theorem bounded_pattern_shift {A : Type*} (base : A)
+    (f g : ℤ → A) (r L t : ℤ) (hL : 2*r ≤ L)
+    (hf : ∀ i, f i ≠ base → 0 ≤ i ∧ i < r)
+    (hg : ∀ j, g j ≠ base → 0 ≤ j ∧ j < r)
+    (forward : ∀ i, f i ≠ base → ∃ j, g j = f i ∧ j-i ≡ t [ZMOD L])
+    (backward : ∀ j, g j ≠ base → ∃ i, f i = g j ∧ j-i ≡ t [ZMOD L]) :
+    ∃ s : ℤ, ∀ i, f i = g (i+s) := by
+  classical
+  by_cases hz : ∃ i, f i ≠ base
+  · obtain ⟨i, hi⟩ := hz
+    obtain ⟨j, hj, ht⟩ := forward i hi
+    have hj' : g j ≠ base := by rwa [hj]
+    have hif := hf i hi
+    have hjg := hg j hj'
+    let s := j-i
+    have common (u v : ℤ) (hu : 0 ≤ u ∧ u < r) (hv : 0 ≤ v ∧ v < r)
+        (hm : v-u ≡ t [ZMOD L]) : v-u = s := by
+      apply short_modEq (hm.trans ht.symm)
+      · dsimp [s]; omega
+      · dsimp [s]; omega
+    refine ⟨s, ?_⟩
+    intro u
+    by_cases hu : f u = base
+    · by_contra hneq
+      have hv : g (u+s) ≠ base := by rw [hu] at hneq; exact Ne.symm hneq
+      obtain ⟨v, he, hm⟩ := backward (u+s) hv
+      have hfv : f v ≠ base := by rwa [he]
+      have hh := common v (u+s) (hf v hfv) (hg (u+s) hv) hm
+      have hvu : v = u := by omega
+      exact hneq (by simpa [hvu] using he)
+    · obtain ⟨v, he, hm⟩ := forward u hu
+      have hgv : g v ≠ base := by rwa [he]
+      have hh := common u v (hf u hu) (hg v hgv) hm
+      have hv : v = u+s := by omega
+      simpa [hv] using he.symm
+  · push_neg at hz
+    refine ⟨0, ?_⟩
+    intro i
+    rw [add_zero, hz i]
+    by_contra hneq
+    obtain ⟨j, hj, _⟩ := backward i (Ne.symm hneq)
+    exact hneq (by simpa [hz j] using hj)
+
+end PC003074
+
+#print axioms PC003074.orbit_sum_kernel
+#print axioms PC003074.short_modEq
+#print axioms PC003074.bounded_pattern_shift
