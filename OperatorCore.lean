@@ -1,0 +1,170 @@
+import Mathlib
+
+open scoped BigOperators Matrix
+
+namespace PhysicsCommons.PC003074
+
+noncomputable section
+
+-- The public mathematical definitions used by the registered theorem.
+abbrev Word (length : ℕ) := Fin length → Fin 3
+abbrev SpinOperator (length : ℕ) := Matrix (Word length) (Word length) ℂ
+
+def blockSite {length range : ℕ} (start : Fin length) (offset : Fin range) :
+    Fin length :=
+  ⟨(start.val + offset.val) % length, Nat.mod_lt _ (Nat.zero_lt_of_lt start.isLt)⟩
+
+def embed {length range : ℕ} (density : SpinOperator range) (start : Fin length) :
+    SpinOperator length := by
+  classical
+  exact fun row column =>
+    if ∀ site : Fin length, (∀ offset : Fin range, blockSite start offset ≠ site) →
+        row site = column site then
+      density (fun offset => row (blockSite start offset))
+        (fun offset => column (blockSite start offset))
+    else 0
+
+def translateSum (length : ℕ) {range : ℕ} (density : SpinOperator range) :
+    SpinOperator length :=
+  ∑ start : Fin length, embed density start
+
+def akltTensor (spin : Fin 3) : Matrix (Fin 2) (Fin 2) ℂ :=
+  ![!![0, ↑(Real.sqrt 2); 0, 0], !![-1, 0; 0, 1], !![0, 0; -↑(Real.sqrt 2), 0]] spin
+
+def groundKet (length : ℕ) (word : Word length) : ℂ :=
+  (List.ofFn (fun site : Fin length => akltTensor (word site))).prod.trace
+
+def raiseOne : SpinOperator 1 :=
+  fun row column => if row 0 = 0 ∧ column 0 = 2 then 1 else 0
+
+def staggeredRaise (length : ℕ) : SpinOperator length :=
+  ∑ site : Fin length, ((-1 : ℂ) ^ site.val) • embed raiseOne site
+
+def towerKet (length n : ℕ) : Word length → ℂ :=
+  ((staggeredRaise length) ^ n).mulVec (groundKet length)
+
+def actsByCommonScalar {length : ℕ} (hamiltonian : SpinOperator length) : Prop :=
+  ∃ energy : ℝ, ∀ n : ℕ,
+    hamiltonian.mulVec (towerKet length n) = (energy : ℂ) • towerKet length n
+
+def inScalarSpace (range : ℕ) {length : ℕ} (hamiltonian : SpinOperator length) : Prop :=
+  actsByCommonScalar hamiltonian ∧
+    ∃ density : SpinOperator range, density.IsHermitian ∧
+      translateSum length density = hamiltonian
+
+def inTypeI (range : ℕ) {length : ℕ} (hamiltonian : SpinOperator length) : Prop :=
+  ∃ density : SpinOperator range, density.IsHermitian ∧
+    translateSum length density = hamiltonian ∧
+    ∀ start : Fin length, actsByCommonScalar (embed density start)
+
+/-- Hermitian local densities form a real linear subspace. -/
+def hermitianSpace (r : ℕ) : Submodule ℝ (SpinOperator r) where
+  carrier := {h | h.IsHermitian}
+  zero_mem' := Matrix.isHermitian_zero
+  add_mem' := by
+    intro a b ha hb
+    exact Matrix.IsHermitian.add ha hb
+  smul_mem' := by
+    intro c a ha
+    exact Matrix.IsHermitian.smul ha (by simp [IsSelfAdjoint])
+
+/-- Real-linearity of the registered local embedding. -/
+def embedLinear (L r : ℕ) (j : Fin L) : SpinOperator r →ₗ[ℝ] SpinOperator L where
+  toFun h := embed h j
+  map_add' a b := by
+    classical
+    ext u v
+    simp only [embed, Matrix.add_apply]
+    split <;> simp_all
+  map_smul' c a := by
+    classical
+    ext u v
+    simp only [embed, Matrix.smul_apply]
+    split <;> simp_all
+
+def translateLinear (L r : ℕ) : SpinOperator r →ₗ[ℝ] SpinOperator L :=
+  ∑ j : Fin L, embedLinear L r j
+
+@[simp] theorem embedLinear_apply (L r : ℕ) (j : Fin L) (h : SpinOperator r) :
+    embedLinear L r j h = embed h j := rfl
+
+@[simp] theorem translateLinear_apply (L r : ℕ) (h : SpinOperator r) :
+    translateLinear L r h = translateSum L h := by
+  simp [translateLinear, translateSum, LinearMap.sum_apply]
+
+/-- Real subspace of operators with one common real scalar on the full tower. -/
+def commonScalarSubspace (L : ℕ) : Submodule ℝ (SpinOperator L) where
+  carrier := {H | actsByCommonScalar H}
+  zero_mem' := by
+    refine ⟨0, fun n => ?_⟩
+    simp
+  add_mem' := by
+    rintro A B ⟨a, ha⟩ ⟨b, hb⟩
+    refine ⟨a+b, fun n => ?_⟩
+    rw [Matrix.add_mulVec, ha, hb, Complex.ofReal_add, add_smul]
+  smul_mem' := by
+    rintro a H ⟨b, hb⟩
+    refine ⟨a*b, fun n => ?_⟩
+    rw [Matrix.smul_mulVec, hb]
+    ext i
+    simp [Pi.smul_apply, Complex.real_smul, smul_eq_mul, mul_assoc]
+
+abbrev HermitianDensity (r : ℕ) := ↥(hermitianSpace r)
+
+def sumDensityLinear (L r : ℕ) : HermitianDensity r →ₗ[ℝ] SpinOperator L :=
+  (translateLinear L r).comp (hermitianSpace r).subtype
+
+@[simp] theorem sumDensityLinear_apply (L r : ℕ) (h : HermitianDensity r) :
+    sumDensityLinear L r h = translateSum L (h : SpinOperator r) := by
+  simp [sumDensityLinear]
+
+def scalarSpace (L r : ℕ) : Submodule ℝ (SpinOperator L) :=
+  commonScalarSubspace L ⊓ LinearMap.range (sumDensityLinear L r)
+
+def locallyScalarDensities (L r : ℕ) : Submodule ℝ (HermitianDensity r) :=
+  ⨅ j : Fin L,
+    (commonScalarSubspace L).comap ((embedLinear L r j).comp (hermitianSpace r).subtype)
+
+def typeISpace (L r : ℕ) : Submodule ℝ (SpinOperator L) :=
+  (locallyScalarDensities L r).map (sumDensityLinear L r)
+
+@[simp] theorem locallyScalarDensities_iff (L r : ℕ) (h : HermitianDensity r) :
+    h ∈ locallyScalarDensities L r ↔
+      ∀ j : Fin L, actsByCommonScalar (embed (h : SpinOperator r) j) := by
+  simp only [locallyScalarDensities, Submodule.mem_iInf, Submodule.mem_comap,
+    LinearMap.comp_apply, Submodule.subtype_apply, embedLinear_apply]
+  rfl
+
+theorem scalarSpace_iff (L r : ℕ) (H : SpinOperator L) :
+    H ∈ scalarSpace L r ↔ inScalarSpace r H := by
+  constructor
+  · rintro ⟨ha, h, hh⟩
+    exact ⟨ha, (h : SpinOperator r), h.property, by simpa using hh⟩
+  · rintro ⟨ha, h, hh, he⟩
+    refine ⟨ha, ⟨⟨h,hh⟩, ?_⟩⟩
+    simpa using he
+
+theorem typeISpace_iff (L r : ℕ) (H : SpinOperator L) :
+    H ∈ typeISpace L r ↔ inTypeI r H := by
+  constructor
+  · rintro ⟨h, hh, he⟩
+    exact ⟨(h : SpinOperator r), h.property, by simpa using he,
+      (locallyScalarDensities_iff L r h).1 hh⟩
+  · rintro ⟨h, hh, he, hloc⟩
+    refine ⟨⟨h,hh⟩, (locallyScalarDensities_iff L r ⟨h,hh⟩).2 hloc, ?_⟩
+    simpa using he
+
+theorem typeI_preimage (L r : ℕ) :
+    (typeISpace L r).comap (sumDensityLinear L r) =
+      locallyScalarDensities L r ⊔ LinearMap.ker (sumDensityLinear L r) := by
+  exact Submodule.comap_map_eq _ _
+
+end
+
+end PhysicsCommons.PC003074
+
+#print axioms PhysicsCommons.PC003074.embedLinear
+#print axioms PhysicsCommons.PC003074.commonScalarSubspace
+#print axioms PhysicsCommons.PC003074.scalarSpace_iff
+#print axioms PhysicsCommons.PC003074.typeISpace_iff
+#print axioms PhysicsCommons.PC003074.typeI_preimage
