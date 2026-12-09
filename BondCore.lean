@@ -51,11 +51,11 @@ theorem cleanBlockProduct_formula {L : ℕ} (b : ZMod L → BlockAlphabet)
     congr 1
     rw [mul_comm]
     congr 1
-    · rfl
+    · simp [bond]
     · apply Finset.prod_congr rfl
       intro i _
-      congr 3
-      abel
+      have hh : t + 1 + ((i.val : ZMod L)+1) = t+((i.val:ZMod L)+1+1) := by abel
+      rw [hh]
 
 /-- The trace of an arbitrary insertion followed by a clean segment. -/
 theorem defect_trace_bonds {L : ℕ} (b : ZMod L → BlockAlphabet)
@@ -147,7 +147,7 @@ theorem complement_product {L k q : ℕ} [NeZero L] (hL : L = k+1+q)
           apply Finset.prod_congr rfl
           intro x _
           by_cases hx : ∃ i : Fin (k+1), ringWindow t i = x <;> simp [hx]
-    _ = _ := by rw [he, Finset.prod_image hinj.injOn]; rfl
+    _ = _ := by rw [he, Finset.prod_image hinj.injOn]
 
 /-- An arbitrary blocked defect insertion evaluated in bond coordinates.
 The complement contains q+1 clean blocks, where L=k+q+1. -/
