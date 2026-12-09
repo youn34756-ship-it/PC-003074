@@ -18,3 +18,9 @@ Verified builds: https://github.com/youn34756-ship-it/PC-003074/actions/runs/483
 Comparator reproduction: https://github.com/youn34756-ship-it/PC-003074/actions/runs/48384024802.
 
 A complete redacted chat trajectory has not been exported. The public commits and CI logs document the development and validation history, but are not a replacement for a full trajectory.
+
+8. Build 102 (revision 2e85fcaa4e000efe82519ff206fa86417dc09026) passed the original declaration fingerprint, structural comparator and independent Lean kernel replay. The fix was to elaborate the registered declarations first in the standalone source, matching their original elaboration environment. The log states "Lean default kernel accepts the solution" and "Your solution is okay!" The exact accepted source is now published at submission/Solution.lean.
+9. The supplied task's unmodified check.py was copied to scripts/check.py; its source SHA-256 is checked against the user's original archive before execution. The registered-check workflow reproduces the original scoring process in the GitHub runner with the pinned Lean/Mathlib, reconstructed fingerprint-verified challenge and runner-specific dependency paths. This is not an organiser-hosted rerun. At this point the scoring-script JSON is still pending.
+
+Accepted comparator: https://github.com/youn34756-ship-it/PC-003074/actions/runs/48386852396
+Scoring workflow: https://github.com/youn34756-ship-it/PC-003074/actions/runs/48388559383
