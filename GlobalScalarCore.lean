@@ -208,8 +208,12 @@ theorem scalarDensity_stable {m n r : ℕ}
   congr 1
   funext e
   apply propext
-  rw [← coherentKet_scalar_iff,← coherentKet_scalar_iff]
-  simp only [zero_smul,← rationalKet_eq_coherentKet]
+  have hann (L : ℕ) (H : SpinOperator L) :
+      (∀ j : ℕ, H.mulVec (towerKet L j) = 0) ↔
+      ∀ z : ℂ, H.mulVec (rationalKet L z) = 0 := by
+    simpa only [zero_smul,← rationalKet_eq_coherentKet] using
+      (coherentKet_scalar_iff H (0:ℂ)).symm
+  rw [hann,hann]
   exact forall_congr' (fun z => globalAnnihilator_stable hm hn
     ((h:SpinOperator r)-e • 1) z)
 
