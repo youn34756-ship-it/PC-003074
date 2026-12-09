@@ -91,6 +91,7 @@ theorem ringMatProd_paired {m n : ℕ} [NeZero m] [NeZero (2*m)]
       (pairRingSite t 0+(i.val:ZMod (2*m))) (w _)) =
       (fun i : Fin (2*n) => X i.val) by rfl,hpair]
   congr 1
+  apply congrArg List.ofFn
   funext i
   unfold X physicalBlock
   rw [rationalRingTensor_shift,rationalRingTensor_shift,pairRingSite_even_val,
@@ -152,10 +153,10 @@ theorem translateAction_paired {m k n r : ℕ} [NeZero m] [NeZero (2*m)]
   rw [hstart,ringMatProd_paired]
   unfold physicalDefectTrace pairedDefect
   congr 2
-  · rfl
-  · congr 1
-    funext i
-    simp [Nat.cast_add,add_assoc]
+  congr 1
+  apply congrArg List.ofFn
+  funext i
+  simp [Nat.cast_add,add_assoc]
 
 theorem translateAction_annihilator_iff {m k n r : ℕ} [NeZero m] [NeZero (2*m)]
     (hL : m=k+n) (hk : 0 < k) (hr : r+1 ≤ 2*k)
