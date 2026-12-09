@@ -739,3 +739,58 @@ end PC003074
 #print axioms PC003074.tensorLift_one
 #print axioms PC003074.tensorLift_preserves_zero
 #print axioms PC003074.bondNormalize_reference
+
+
+namespace PC003074
+
+/-- Coordinate changes on a product vector factor into single-site actions. -/
+theorem tensorLift_product_action {I A : Type*} [Fintype I] [DecidableEq I] [Fintype A]
+    (K : Matrix A A ℂ) (v : I → A → ℂ) (w : I → A) :
+    (tensorLift (I := I) K).mulVec (fun x => ∏ i : I, v i (x i)) w =
+      ∏ i : I, (K.mulVec (v i)) (w i) := by
+  classical
+  simp only [Matrix.mulVec, dotProduct, tensorLift]
+  rw [Fintype.prod_sum]
+  apply Finset.sum_congr rfl
+  intro x _
+  rw [Finset.prod_mul_distrib]
+
+/-- A product of one-hot vectors is the one-hot vector of the full word. -/
+theorem wordDelta_factor {I A : Type*} [Fintype I] [DecidableEq A]
+    (w v : I → A) :
+    (∏ i : I, if w i = v i then (1 : ℂ) else 0) =
+      if w = v then 1 else 0 := by
+  classical
+  by_cases h : w = v
+  · subst v
+    simp
+  · have hex : ∃ i, w i ≠ v i := by
+      by_contra hh
+      push_neg at hh
+      exact h (funext hh)
+    obtain ⟨i,hi⟩ := hex
+    have hz : (∏ j : I, if w j = v j then (1 : ℂ) else 0) = 0 := by
+      apply Finset.prod_eq_zero (Finset.mem_univ i)
+      simp [hi]
+    simp [h,hz]
+
+/-- Invertible single-site coordinates send every product of inverse
+basis vectors to the associated full-word basis vector. -/
+theorem tensorLift_inverse_columns {I A : Type*} [Fintype I] [DecidableEq I]
+    [Fintype A] [DecidableEq A] (K J : Matrix A A ℂ) (h : K*J = 1)
+    (v w : I → A) :
+    (tensorLift (I := I) K).mulVec (fun x => ∏ i : I, J (x i) (v i)) w =
+      if w = v then 1 else 0 := by
+  rw [tensorLift_product_action]
+  have he (i : I) : K.mulVec (fun a => J a (v i)) (w i) =
+      if w i = v i then 1 else 0 := by
+    change (K*J) (w i) (v i) = _
+    rw [h, Matrix.one_apply]
+  simp only [he]
+  exact wordDelta_factor w v
+
+end PC003074
+
+#print axioms PC003074.tensorLift_product_action
+#print axioms PC003074.wordDelta_factor
+#print axioms PC003074.tensorLift_inverse_columns
