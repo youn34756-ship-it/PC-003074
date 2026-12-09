@@ -396,7 +396,7 @@ def tensorFamilyMap {A W : Type*} [Fintype A] [AddCommGroup W] [Module ℂ W]
 theorem tensorFamilyMap_single {A W : Type*} [Fintype A] [DecidableEq A]
     [AddCommGroup W] [Module ℂ W] (F : A → W) (a : A) :
     tensorFamilyMap F (Pi.single a 1) = F a := by
-  change (∑ i, (Pi.single a (1:ℂ)) i • F i) = F a
+  change (∑ i, (Pi.single a 1 : A → ℂ) i • F i) = F a
   rw [Finset.sum_eq_single a]
   · simp
   · intro b _ hb
