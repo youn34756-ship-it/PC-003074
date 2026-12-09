@@ -47,7 +47,7 @@ theorem leftTransfer_entries (z : ℝ) (X : VirtualMat) :
   ext i j
   fin_cases i <;> fin_cases j <;>
     simp [leftTransfer, aPlus, aZero, aMinus, Matrix.mul_apply,
-      Matrix.conjTranspose_apply, Fin.sum_univ_two] <;> ring
+      Matrix.conjTranspose_apply, Fin.sum_univ_two] <;> norm_num <;> ring
 
 def blockTransfer (z : ℝ) (X : VirtualMat) : VirtualMat :=
   leftTransfer (-z) (leftTransfer z X)
@@ -81,7 +81,7 @@ theorem metricPlus_eigen (z : ℝ) :
   rw [leftTransfer_entries]
   ext i j
   fin_cases i <;> fin_cases j <;> simp [metricPlus] <;>
-    push_cast <;> linear_combination -2 * h
+    push_cast <;> first | ring | linear_combination 2 * h
 
 theorem metricMinus_eigen (z : ℝ) :
     leftTransfer z (metricMinus z) =
@@ -92,7 +92,7 @@ theorem metricMinus_eigen (z : ℝ) :
   rw [leftTransfer_entries]
   ext i j
   fin_cases i <;> fin_cases j <;> simp [metricMinus] <;>
-    push_cast <;> linear_combination 2 * h
+    push_cast <;> first | ring | linear_combination -2 * h
 
 theorem offDiagonal_block_eigen (z : ℝ) (X : VirtualMat) :
     blockTransfer z (offDiagonal X) =
