@@ -551,7 +551,7 @@ theorem vectorPolynomial_zero_iff {I : Type*} (N : ℕ) (v : ℕ → I → ℂ) 
     have hP : P = 0 := by
       apply Polynomial.funext
       intro z
-      simpa [P, Polynomial.eval_finset_sum, Polynomial.eval_monomial] using h z i
+      simpa [P, Polynomial.eval_finsetSum, Polynomial.eval_monomial] using h z i
     have hc : P.coeff n = v n i := by
       simp only [P, Polynomial.finsetSum_coeff, Polynomial.coeff_monomial]
       rw [Finset.sum_eq_single n]
@@ -665,9 +665,9 @@ def tensorLift {I A : Type*} [Fintype I] (K : Matrix A A ℂ) :
     Matrix (I → A) (I → A) ℂ :=
   fun w v => ∏ i : I, K (w i) (v i)
 
-theorem tensorLift_mul {I A : Type*} [Fintype I] [Fintype A]
+theorem tensorLift_mul {I A : Type*} [Fintype I] [DecidableEq I] [Fintype A]
     (K J : Matrix A A ℂ) :
-    tensorLift (I := I) K * tensorLift J = tensorLift (K*J) := by
+    tensorLift (I := I) K * tensorLift (I := I) J = tensorLift (I := I) (K*J) := by
   classical
   ext w v
   simp only [Matrix.mul_apply, tensorLift]
@@ -693,12 +693,12 @@ theorem tensorLift_one {I A : Type*} [Fintype I] [DecidableEq A] :
       simp [Matrix.one_apply, hi]
     simpa [tensorLift, Matrix.one_apply, h] using hz
 
-theorem tensorLift_preserves_zero {I A : Type*} [Fintype I] [Fintype A]
+theorem tensorLift_preserves_zero {I A : Type*} [Fintype I] [DecidableEq I] [Fintype A]
     [DecidableEq A] (K J : Matrix A A ℂ) (h : J*K = 1)
     (ψ : (I → A) → ℂ) :
     (tensorLift (I := I) K).mulVec ψ = 0 ↔ ψ = 0 := by
   classical
-  have hj : tensorLift (I := I) J * tensorLift K = 1 := by
+  have hj : tensorLift (I := I) J * tensorLift (I := I) K = 1 := by
     rw [tensorLift_mul, h, tensorLift_one]
   constructor
   · intro hψ
