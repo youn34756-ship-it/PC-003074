@@ -598,7 +598,7 @@ theorem siteRaise_commute {L : ℕ} (j k : Fin L) :
   funext w
   change siteRaise j (siteRaise k ψ) w = siteRaise k (siteRaise j ψ) w
   by_cases hj : w j = 0 <;> by_cases hk : w k = 0 <;>
-    simp [siteRaise, hj, hk, Function.update_of_ne h, Function.update_of_ne h.symm,
+    simp [siteRaise, hj, hk, Function.update_of_ne h, Function.update_of_ne (Ne.symm h),
       Function.update_comm h]
 
 /-- Finite-dimensional polynomial span of a nilpotent tower. -/
