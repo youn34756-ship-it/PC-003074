@@ -19,6 +19,7 @@ theorem ringMatProd_succ {L : ℕ} (X : ZMod L → VirtualMat) (t : ZMod L) (n :
   simp only [Fin.val_zero,Nat.cast_zero,add_zero]
   congr 1
   congr 1
+  apply congrArg List.ofFn
   funext i
   simp [Nat.cast_add,add_assoc,add_comm,add_left_comm]
 
@@ -83,6 +84,7 @@ theorem rationalKet_ring {L : ℕ} [NeZero L] (z : ℂ) (w : ZMod L → Fin 3) :
       ringTensorKet (rationalRingTensor z) w := by
   unfold rationalKet tensorKet ringTensorKet ringMatProd
   congr 2
+  apply congrArg List.ofFn
   funext i
   have hi : (siteEquiv L i).val = i.val := ZMod.val_natCast_of_lt i.isLt
   simp [ringWordEquiv,siteEquiv,rationalRingTensor,hi,ZMod.val_natCast_of_lt i.isLt]
@@ -114,7 +116,8 @@ theorem embed_entry_split {L r n : ℕ} [NeZero L] (hL : L=r+n)
       intro k hk
       have hki : e (Sum.inl k) = e (Sum.inr a) := by
         rw [splitRingIndex_left, ← siteEquiv_blockSite j k, hk,hi]
-      exact Sum.noConfusion (e.injective hki)
+      have hh := e.injective hki
+      cases hh
     · intro he i hi
       obtain ⟨x,hx⟩ := e.surjective (siteEquiv L i)
       cases x with
@@ -172,11 +175,11 @@ theorem embed_ringTensorKet {L r n : ℕ} [NeZero L] (hL : L=r+n)
     have he := congrArg (fun l => ringMatProd (fun x => A x (v x)) t l) hL
     rw [he,ringMatProd_add]
     congr 2
-    · rfl
-    · unfold ringMatProd Q
-      congr 1
-      funext i
-      simp [e,splitRingWord,Nat.cast_add,add_assoc]
+    unfold ringMatProd Q
+    congr 1
+    apply congrArg List.ofFn
+    funext i
+    simp [e,splitRingWord,Nat.cast_add,add_assoc]
   have hsum :
       (embed h j).mulVec
         (fun v : Word L => ringTensorKet A ((ringWordEquiv L).symm v))
@@ -195,7 +198,6 @@ theorem embed_ringTensorKet {L r n : ℕ} [NeZero L] (hL : L=r+n)
     change (embed h j) (ringWordEquiv L w) x * ringTensorKet A v =
       (if b = (e v).2 then h u (e v).1 else 0) * (P (e v).1 * Q (e v).2).trace
     rw [← hv, embed_entry_split hL, hket]
-    rfl
   rw [hsum]
   have hinner (v : Word r) :
       (∑ c : Fin n → Fin 3, (if b = c then h u v else 0) * (P v * Q c).trace) =
@@ -209,6 +211,7 @@ theorem embed_ringTensorKet {L r n : ℕ} [NeZero L] (hL : L=r+n)
   have he : Q b = ringMatProd (fun x => A x (w x)) (t+(r : ZMod L)) n := by
     unfold Q ringMatProd
     congr 1
+    apply congrArg List.ofFn
     funext i
     simp [b,e,splitRingWord,Nat.cast_add,add_assoc]
   change _ = ((∑ v : Word r, h u v • P v) * _).trace
