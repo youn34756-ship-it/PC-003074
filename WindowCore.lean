@@ -144,8 +144,7 @@ theorem ringTranslate_kernel {S : Type*} [Fintype S] [DecidableEq S]
         (ringTranslate (L := L) (fun x => J x base) h)).1 he
       intro w
       exact congrFun hh' w
-  apply hz.trans
-  convert ringPattern_sum_kernel base hr c using 1 <;> congr 1
+  exact hz.trans (ringPattern_sum_kernel base hr c)
 
 end PC003074
 
