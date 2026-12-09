@@ -105,3 +105,63 @@ end PC003074
 #print axioms PC003074.quotientCoordinates
 #print axioms PC003074.finiteConstraintFamily
 #print axioms PC003074.uniformConstraintStabilization
+
+
+namespace PC003074
+
+/-- Abstract final assembly: stable preimages under the translation-sum maps
+give a single lifted quotient basis, including uniqueness of the coordinates.
+No claim is made here that the AKLT-specific preimages are already stable. -/
+theorem basis_of_stable_preimages
+    {D : Type*} [AddCommGroup D] [Module ℝ D] [FiniteDimensional ℝ D]
+    {E : ℕ → Type*} [∀ L, AddCommGroup (E L)] [∀ L, Module ℝ (E L)]
+    (T : ∀ L, D →ₗ[ℝ] E L)
+    (V I : ∀ L, Submodule ℝ (E L)) (W K : Submodule ℝ D)
+    (good : ℕ → Prop) (N : ℕ)
+    (hW : ∀ L, N ≤ L → good L → W = (V L).comap (T L))
+    (hK : ∀ L, N ≤ L → good L → K = (I L).comap (T L))
+    (hcover : ∀ L, N ≤ L → good L → V L ≤ LinearMap.range (T L)) :
+    ∃ (d : ℕ) (b : Fin d → D), (∀ i, b i ∈ W) ∧
+      ∀ L, N ≤ L → good L →
+        (∀ i, T L (b i) ∈ V L) ∧
+        ∀ H ∈ V L, ∃! c : Fin d → ℝ,
+          H - ∑ i, c i • T L (b i) ∈ I L := by
+  classical
+  let K' : Submodule ℝ W := K.comap W.subtype
+  obtain ⟨d, b, hb⟩ := quotientCoordinates K'
+  refine ⟨d, fun i => (b i : D), fun i => (b i).property, ?_⟩
+  intro L hL hg
+  have hw := hW L hL hg
+  have hk := hK L hL hg
+  constructor
+  · intro i
+    have hi := (b i).property
+    rw [hw] at hi
+    exact hi
+  · intro H hH
+    obtain ⟨x, hx⟩ := hcover L hL hg hH
+    have hxW : x ∈ W := by
+      rw [hw]
+      change T L x ∈ V L
+      rw [hx]
+      exact hH
+    let xW : W := ⟨x, hxW⟩
+    let F : W →ₗ[ℝ] E L := (T L).comp W.subtype
+    have hf (y : W) : F y ∈ I L ↔ y ∈ K' := by
+      change T L (y : D) ∈ I L ↔ (y : D) ∈ K
+      rw [hk]
+      rfl
+    have hFx : F xW = H := hx
+    have hFb (i : Fin d) : F (b i) = T L (b i : D) := rfl
+    have heq (c : Fin d → ℝ) :
+        H - ∑ i, c i • T L (b i : D) ∈ I L ↔
+          xW - ∑ i, c i • b i ∈ K' := by
+      rw [← hf]
+      rw [map_sub, map_sum, hFx]
+      simp only [map_smul, hFb]
+    obtain ⟨c, hc, hu⟩ := hb xW
+    exact ⟨c, (heq c).2 hc, fun c' hc' => hu c' ((heq c').1 hc')⟩
+
+end PC003074
+
+#print axioms PC003074.basis_of_stable_preimages
