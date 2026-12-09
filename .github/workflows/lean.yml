@@ -9,18 +9,41 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: leanprover/lean-action@v1
+      - name: Install pinned Lean
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          export PATH="$HOME/.elan/bin:$PATH"
+          lean --version
+      - uses: actions/cache/restore@v4
+        id: lake-cache
         with:
-          build: false
-          test: false
-          lint: false
+          path: |
+            .lake
+            lake-manifest.json
+          key: pc3074-lake-${{ runner.os }}-${{ hashFiles('lean-toolchain', 'lakefile.toml') }}
+      - name: Initialize pinned Mathlib
+        if: steps.lake-cache.outputs.cache-hit != 'true'
+        run: |
+          lake update
+          lake exe cache get
+      - uses: actions/cache/save@v4
+        if: steps.lake-cache.outputs.cache-hit != 'true'
+        with:
+          path: |
+            .lake
+            lake-manifest.json
+          key: pc3074-lake-${{ runner.os }}-${{ hashFiles('lean-toolchain', 'lakefile.toml') }}
       - name: Compile independent proof modules
         shell: bash
         run: |
           set -o pipefail
-          lake env lean QuotientCore.lean | tee quotient.log
-          lake env lean TensorCore.lean | tee tensor.log
-          if grep -E 'sorryAx|declaration uses .sorry.' quotient.log tensor.log; then exit 1; fi
+          failed=0
+          for f in QuotientCore TensorCore; do
+            lake env lean "$f.lean" 2>&1 | tee "$f.log" || failed=1
+            if grep -E 'sorryAx|declaration uses .sorry.' "$f.log"; then failed=1; fi
+          done
+          exit "$failed"
       - name: Archive build logs
         if: always()
         uses: actions/upload-artifact@v4
