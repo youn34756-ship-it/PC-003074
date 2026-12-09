@@ -44,8 +44,9 @@ theorem ringTrace_cut {L : ℕ} [NeZero L] (X : ZMod L → VirtualMat) (t : ZMod
   have hs (s : ZMod L) :
       (ringMatProd X (s+1) L).trace = (ringMatProd X s L).trace := by
     have hL : L-1+1 = L := by have := NeZero.ne L; omega
-    nth_rw 1 [← hL]
-    rw [ringMatProd_succ_right]
+    have hleft : ringMatProd X (s+1) L = ringMatProd X (s+1) (L-1+1) :=
+      congrArg (fun n => ringMatProd X (s+1) n) hL.symm
+    rw [hleft,ringMatProd_succ_right]
     have he : s+1+((L-1 : ℕ) : ZMod L) = s := by
       have hc : (((L-1+1 : ℕ)) : ZMod L) = 0 := by rw [hL,ZMod.natCast_self]
       push_cast at hc
@@ -53,8 +54,9 @@ theorem ringTrace_cut {L : ℕ} [NeZero L] (X : ZMod L → VirtualMat) (t : ZMod
         _ = s+(((L-1 : ℕ) : ZMod L)+1) := by abel
         _ = s := by rw [hc,add_zero]
     rw [he,Matrix.trace_mul_comm]
-    nth_rw 2 [← hL]
-    rw [ringMatProd_succ]
+    have hright : ringMatProd X s L = ringMatProd X s (L-1+1) :=
+      congrArg (fun n => ringMatProd X s n) hL.symm
+    rw [hright,ringMatProd_succ]
   have h (n : ℕ) :
       (ringMatProd X (n : ZMod L) L).trace = (ringMatProd X 0 L).trace := by
     induction n with
@@ -166,7 +168,9 @@ theorem embed_ringTensorKet {L r n : ℕ} [NeZero L] (hL : L=r+n)
   have hket (v : ZMod L → Fin 3) :
       ringTensorKet A v = (P (e v).1 * Q (e v).2).trace := by
     unfold ringTensorKet
-    rw [← ringTrace_cut (fun x => A x (v x)) t, hL, ringMatProd_add]
+    rw [← ringTrace_cut (fun x => A x (v x)) t]
+    have he := congrArg (fun l => ringMatProd (fun x => A x (v x)) t l) hL
+    rw [he,ringMatProd_add]
     congr 2
     · rfl
     · unfold ringMatProd Q
