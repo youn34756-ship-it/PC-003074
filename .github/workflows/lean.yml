@@ -53,6 +53,17 @@ jobs:
           lake env lean Solution.lean 2>&1 | tee Solution.log
           if grep -E 'sorryAx|declaration uses .sorry.' Solution.log; then exit 1; fi
           grep -F "'pc003074_periodicAkltQuotientBasisStabilizes' depends on axioms: [propext, Classical.choice, Quot.sound]" Solution.log
+      - name: Compare against original registered declarations
+        if: success()
+        run: |
+          set -o pipefail
+          python3 scripts/prepare_comparator.py
+          printf '\n[[lean_lib]]\nname = "Challenge"\n\n[[lean_lib]]\nname = "Solution"\n' >> lakefile.toml
+          if ! command -v bwrap; then
+            sudo apt-get update
+            sudo apt-get install -y bubblewrap
+          fi
+          lake comparator --config=comparator.json 2>&1 | tee comparator.log
       - name: Archive build logs
         if: always()
         uses: actions/upload-artifact@v4
