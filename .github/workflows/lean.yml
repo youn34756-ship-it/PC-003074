@@ -1,0 +1,29 @@
+name: PC-003074 Lean development
+on:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: leanprover/lean-action@v1
+        with:
+          build: false
+          test: false
+          lint: false
+      - name: Compile independent proof modules
+        shell: bash
+        run: |
+          set -o pipefail
+          lake env lean QuotientCore.lean | tee quotient.log
+          lake env lean TensorCore.lean | tee tensor.log
+          if grep -E 'sorryAx|declaration uses .sorry.' quotient.log tensor.log; then exit 1; fi
+      - name: Archive build logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lean-development-logs
+          path: "*.log"
