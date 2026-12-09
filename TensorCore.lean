@@ -220,3 +220,95 @@ end PC003074
 
 #print axioms PC003074.virtualIntertwinerScalar
 #print axioms PC003074.telescope_peel
+
+
+namespace PC003074
+
+/-- The four matrix units reached by an invertible change of the blocked
+physical alphabet. The remaining five physical labels can be assigned zero. -/
+def matrixUnitTensor (a : Fin 2 × Fin 2) : VirtualMat :=
+  fun i j => if i = a.1 ∧ j = a.2 then 1 else 0
+
+/-- The exact blocked transfer has rank one after the physical basis change.
+This replaces the asymptotic spectral argument by an algebraic identity. -/
+theorem matrixUnitTransfer (X : VirtualMat) :
+    (∑ a : Fin 2 × Fin 2,
+      (matrixUnitTensor a).conjTranspose * X * matrixUnitTensor a) =
+      X.trace • (1 : VirtualMat) := by
+  ext i j
+  fin_cases i <;> fin_cases j <;>
+    simp [matrixUnitTensor, Matrix.mul_apply, Matrix.conjTranspose_apply,
+      Matrix.trace, Matrix.one_apply, Fintype.sum_prod_type, Fin.sum_univ_two] <;> ring
+
+def exactTransfer (X : VirtualMat) : VirtualMat :=
+  (1/2 : ℂ) • (∑ a : Fin 2 × Fin 2,
+      (matrixUnitTensor a).conjTranspose * X * matrixUnitTensor a)
+
+theorem exactTransfer_formula (X : VirtualMat) :
+    exactTransfer X = (X.trace / 2) • (1 : VirtualMat) := by
+  rw [exactTransfer, matrixUnitTransfer, smul_smul]
+  congr 1
+  ring
+
+theorem exactTransfer_idempotent (X : VirtualMat) :
+    exactTransfer (exactTransfer X) = exactTransfer X := by
+  rw [exactTransfer_formula, exactTransfer_formula]
+  simp [Matrix.trace_smul, Matrix.trace_one, Fintype.card_fin]
+
+/-- Iterated endomorphisms, with no topology or spectral assumptions. -/
+def iterLinear {U : Type*} [AddCommGroup U] [Module ℂ U]
+    (K : U →ₗ[ℂ] U) (f : U) : ℕ → U
+  | 0 => f
+  | n+1 => K (iterLinear K f n)
+
+def gaugeSum {U : Type*} [AddCommGroup U] [Module ℂ U]
+    (K : U →ₗ[ℂ] U) (f : U) : ℕ → U
+  | 0 => 0
+  | n+1 => f + K (gaugeSum K f n)
+
+theorem gaugeSum_telescope {U : Type*} [AddCommGroup U] [Module ℂ U]
+    (K : U →ₗ[ℂ] U) (f : U) (n : ℕ) :
+    gaugeSum K f n - K (gaugeSum K f n) = f - iterLinear K f n := by
+  induction n with
+  | zero => simp [gaugeSum, iterLinear]
+  | succ n ih =>
+    simp only [gaugeSum, iterLinear]
+    calc
+      f + K (gaugeSum K f n) - K (f + K (gaugeSum K f n)) =
+          f + K (gaugeSum K f n - K (gaugeSum K f n)) - K f := by
+            rw [map_add, map_sub]
+            abel
+      _ = _ := by rw [ih, map_sub]; abel
+
+/-- A finite left-gauge decomposition. If iterating the contraction reaches
+the normal tensor, the telescope potential is an explicit finite sum. -/
+theorem finiteGaugeDecomposition
+    {D U : Type*} [AddCommGroup D] [Module ℂ D]
+    [AddCommGroup U] [Module ℂ U]
+    (F : D →ₗ[ℂ] U) (δ : U →ₗ[ℂ] D) (K : U →ₗ[ℂ] U)
+    (ref : D) (m : U) (hFref : F ref = m)
+    (hFδ : ∀ b, F (δ b) = K b - b)
+    (x : D) (n : ℕ) (hiter : ∃ a : ℂ, iterLinear K (F x) n = a • m) :
+    ∃ (a : ℂ) (b : U) (c : D),
+      x = a • ref + δ b + c ∧ F c = 0 := by
+  obtain ⟨a, ha⟩ := hiter
+  let b := -gaugeSum K (F x) n
+  have hb : K b - b = F x - a • m := by
+    dsimp [b]
+    rw [map_neg]
+    calc
+      -K (gaugeSum K (F x) n) - -gaugeSum K (F x) n =
+          gaugeSum K (F x) n - K (gaugeSum K (F x) n) := by abel
+      _ = _ := by rw [gaugeSum_telescope, ha]
+  refine ⟨a, b, x - a • ref - δ b, ?_, ?_⟩
+  · abel
+  · rw [map_sub, map_sub, map_smul, hFref, hFδ, hb]
+    abel
+
+end PC003074
+
+#print axioms PC003074.matrixUnitTransfer
+#print axioms PC003074.exactTransfer_formula
+#print axioms PC003074.exactTransfer_idempotent
+#print axioms PC003074.gaugeSum_telescope
+#print axioms PC003074.finiteGaugeDecomposition
