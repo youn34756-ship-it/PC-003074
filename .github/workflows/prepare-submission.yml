@@ -1,0 +1,66 @@
+name: Prepare PC-3074 submission link
+on:
+  workflow_run:
+    workflows: ["PC-003074 registered checker JSON"]
+    types: [completed]
+permissions:
+  actions: read
+  contents: write
+jobs:
+  prepare:
+    if: github.event.workflow_run.id == 48389063899 && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_sha == 'facf2f4ca84d9b691fb5d48f1b4e36ea18d03c5e'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/download-artifact@v4
+        with:
+          name: registered-check-output
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: checker-artifact
+      - name: Prepare form from actual JSON
+        run: |
+          test "$(git rev-parse HEAD:submission/Solution.lean)" = e8c80e517ef9c0704db49c878976a34ef3636e63
+          python3 - <<'PY'
+          from pathlib import Path
+          import json
+          from urllib.parse import urlencode
+          raw=Path('checker-artifact/registered_check_output.txt').read_text()
+          line=raw.strip().splitlines()[-1]
+          d=json.loads(line)
+          assert d['valid'] is True and d['level']=='A' and d['milestone']=='L4' and d['score']==1
+          root='https://github.com/youn34756-ship-it/PC-003074'
+          run=root+'/actions/runs/48389063899'
+          p={
+              'template':'submit-solution.yml',
+              'title':'[PC-3074] Solution: Exact stabilization of periodic AKLT Type-II quotient bases',
+              'problem':'PC-3074 Classification and dimension of equivalence classes of Type II beyond-Shiraishi-Mori scar Hamiltonians (https://openrsi.foundation/openrsi-physics/#commons/p/PC-3074)',
+              'result':'For every fixed interaction range r, we prove eventual stabilization of the translation-invariant Type-II quotient basis for the full periodic spin-1 AKLT tower, with sufficient cutoff L=4(r+2). The entire registered Lean theorem is proved using only propext, Classical.choice and Quot.sound.',
+              'claim':'partial result',
+              'verdict':line,
+              'materials':root,
+              'ai_trajectory':root+'/blob/main/log.md',
+              'sources':'https://openrsi.foundation/openrsi-physics/#commons/p/PC-3074\nhttps://huggingface.co/datasets/OpenPhysics-Bench/physics-commons-tasks/tree/main/tasks/PC-003074\nhttps://arxiv.org/abs/2209.03377\nhttps://arxiv.org/abs/2611.00203',
+              'tools':'ChatGPT (GPT-6.2), Python, Lean 4.35.0, pinned Mathlib, GitHub Actions and the supplied unmodified check.py.',
+              'contributors':'Jing-Hong Han | College of Science, China Agricultural University | | youn34756-ship-it | solver',
+              'notes':'Full proof of the registered periodic AKLT stabilization statement; partial result for the broader classification problem. The supplied checker ran on GitHub Actions with cached Mathlib dependencies, rather than the original container; source fingerprint and comparator passed. The work log and public development commits are available; the complete redacted chat trajectory has not been exported.'
+          }
+          url='https://github.com/OpenRSI-Foundation/physics-commons/issues/new?'+urlencode(p)
+          Path('check_output.txt').write_text(raw)
+          Path('SUBMIT.md').write_text('# PC-3074: checker-verified submission\n\n[Open the prefilled official submission form]('+url+')\n\nActual checker output ([run]('+run+')):\n\n```json\n'+line+'\n```\n\nSelect partial result if not automatically filled. Confirm the required four boxes yourself. A full redacted AI trajectory is required by the official guidance for A-grade work; the current work log is not a complete chat export. No issue has been posted.\n')
+          readme=Path('README.md')
+          s=readme.read_text()
+          s=s.replace('The original checker scoring JSON is being separately reproduced.', 'The supplied scoring script returned A/L4/1 on GitHub Actions; see [check_output.txt](check_output.txt) and [the prefilled form](SUBMIT.md).')
+          readme.write_text(s)
+          with open('log.md','a') as f:
+              f.write('\n10. The original scoring script returned the following JSON in the adapted GitHub runner: '+line+'\n'+run+'\n')
+          PY
+      - name: Save genuine verdict and prefilled link
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add check_output.txt SUBMIT.md README.md log.md
+          git commit -m "Record actual checker verdict and prefilled submission form [skip ci]"
+          git push origin main
