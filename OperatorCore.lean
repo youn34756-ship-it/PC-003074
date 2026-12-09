@@ -297,6 +297,93 @@ theorem commonScalar_iff_shift_annihilator {L r : ℕ} (hL : 0 < L)
   · rintro ⟨e,he⟩
     exact ⟨e * (L : ℝ), fun n => sub_eq_zero.mp (by simpa only [hentry] using he n)⟩
 
+/-- A consecutive modular window is injective when its range is no larger
+than the chain. -/
+theorem blockSite_injective {L r : ℕ} (hr : r ≤ L) (j : Fin L) :
+    Function.Injective (blockSite (range := r) j) := by
+  intro a b hab
+  have hmod := congrArg Fin.val hab
+  change (j.val+a.val)%L = (j.val+b.val)%L at hmod
+  have h := (ZMod.natCast_eq_natCast_iff' (j.val+a.val) (j.val+b.val) L).2 hmod
+  push_cast at h
+  have hc : (a.val : ZMod L) = (b.val : ZMod L) := add_left_cancel h
+  have he := (ZMod.natCast_eq_natCast_iff' a.val b.val L).1 hc
+  rw [Nat.mod_eq_of_lt (lt_of_lt_of_le a.isLt hr),
+    Nat.mod_eq_of_lt (lt_of_lt_of_le b.isLt hr)] at he
+  exact Fin.ext he
+
+/-- The inner interval does not wrap inside the padded density. -/
+theorem blockSite_comp {L m r : ℕ} (j : Fin L) (o : Fin m)
+    (ho : o.val+r ≤ m) (i : Fin r) :
+    blockSite j (blockSite o i) = blockSite (blockSite j o) i := by
+  apply Fin.ext
+  change (j.val+(o.val+i.val)%m)%L = ((j.val+o.val)%L+i.val)%L
+  rw [Nat.mod_eq_of_lt (by omega : o.val+i.val<m)]
+  rw [Nat.add_mod_mod]
+  congr 1
+  omega
+
+/-- Padding a local operator by identities and subsequently placing the
+padded density on the ring is the original local placement. -/
+theorem embed_embed {L m r : ℕ} (hm : m ≤ L) (j : Fin L) (o : Fin m)
+    (ho : o.val+r ≤ m) (h : SpinOperator r) :
+    embed (embed h o) j = embed h (blockSite j o) := by
+  classical
+  ext u v
+  let O : Prop := ∀ x : Fin L, (∀ k : Fin m, blockSite j k ≠ x) → u x = v x
+  let I : Prop := ∀ k : Fin m, (∀ i : Fin r, blockSite o i ≠ k) →
+    u (blockSite j k) = v (blockSite j k)
+  let F : Prop := ∀ x : Fin L, (∀ i : Fin r, blockSite (blockSite j o) i ≠ x) →
+    u x = v x
+  have he : O ∧ I ↔ F := by
+    constructor
+    · rintro ⟨hO,hI⟩ x hx
+      by_cases hxO : ∃ k : Fin m, blockSite j k = x
+      · obtain ⟨k,rfl⟩ := hxO
+        apply hI k
+        intro i hi
+        apply hx i
+        rw [← blockSite_comp j o ho i,hi]
+      · exact hO x (fun k hk => hxO ⟨k,hk⟩)
+    · intro hF
+      constructor
+      · intro x hx
+        apply hF x
+        intro i hi
+        apply hx (blockSite o i)
+        rw [blockSite_comp j o ho i]
+        exact hi
+      · intro k hk
+        apply hF (blockSite j k)
+        intro i hi
+        apply hk i
+        apply blockSite_injective hm j
+        rw [blockSite_comp j o ho i]
+        exact hi
+  have hrow : (fun i : Fin r => u (blockSite j (blockSite o i))) =
+      fun i : Fin r => u (blockSite (blockSite j o) i) := by
+    funext i
+    rw [blockSite_comp j o ho]
+  have hcol : (fun i : Fin r => v (blockSite j (blockSite o i))) =
+      fun i : Fin r => v (blockSite (blockSite j o) i) := by
+    funext i
+    rw [blockSite_comp j o ho]
+  change (if O then (if I then
+      h (fun i : Fin r => u (blockSite j (blockSite o i)))
+        (fun i : Fin r => v (blockSite j (blockSite o i))) else 0) else 0) =
+      if F then h (fun i => u (blockSite (blockSite j o) i))
+        (fun i => v (blockSite (blockSite j o) i)) else 0
+  rw [hrow,hcol]
+  by_cases hO : O <;> by_cases hI : I
+  · have hF : F := he.mp ⟨hO,hI⟩
+    simp [hO,hI,hF]
+  · have hF : ¬F := fun hF => hI (he.mpr hF).2
+    simp [hO,hI,hF]
+  · have hF : ¬F := fun hF => hO (he.mpr hF).1
+    simp [hO,hI,hF]
+  · have hF : ¬F := fun hF => hO (he.mpr hF).1
+    simp [hO,hI,hF]
+
 end
 
 end PhysicsCommons.PC003074
@@ -315,3 +402,6 @@ end PhysicsCommons.PC003074
 #print axioms PhysicsCommons.PC003074.embed_one
 #print axioms PhysicsCommons.PC003074.translateSum_one
 #print axioms PhysicsCommons.PC003074.commonScalar_iff_shift_annihilator
+
+#print axioms PhysicsCommons.PC003074.blockSite_injective
+#print axioms PhysicsCommons.PC003074.embed_embed
