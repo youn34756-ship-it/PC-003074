@@ -105,8 +105,7 @@ theorem ringMatProd_paired {m n : ℕ} [NeZero m] [NeZero (2*m)]
       physicalA (-z) (w (pairRingSite t 0+((2*i.val+1:ℕ):ZMod (2*m)))) =
     physicalA z (w (pairRingSite (t+(i.val:ZMod m)) 0)) *
       physicalA (-z) (w (pairRingSite (t+(i.val:ZMod m)) 1))
-  rw [pairRingSite_shift,pairRingSite_shift]
-  rfl
+  rw [pairRingSite_shift,pairRingSite_shift] <;> rfl
 
 def pairedDefect {r k : ℕ} (hk : 0 < k) (h : SpinOperator r) (z : ℂ)
     (u : Fin k → BlockAlphabet) : VirtualMat :=
