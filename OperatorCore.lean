@@ -191,15 +191,18 @@ theorem raiseOne_embed_entry {L : ℕ} (j : Fin L) (w v : Word L) :
         exact (h i hi).symm
     · rintro rfl
       exact ⟨fun i hi => (Function.update_of_ne hi _ _).symm, by simp⟩
-  simp only [blockSite_one] at hout
-  simp only [embed, raiseOne, blockSite_one, hout]
-  by_cases h : ∀ i : Fin L, i ≠ j → w i = v i
-  · simp only [h, if_true]
-    rw [← heq]
-    simp [h]
-  · simp only [h, if_false]
-    rw [← heq]
-    simp [h]
+  unfold embed
+  by_cases ho : ∀ i : Fin L, i ≠ j → w i = v i
+  · rw [if_pos (hout.mpr ho)]
+    simp only [raiseOne, blockSite_one]
+    by_cases hv : v j = 2
+    · have he := heq.mp ⟨ho, hv⟩
+      simp [hv, he]
+    · have he : v ≠ Function.update w j 2 := fun he => hv (heq.mpr he).2
+      simp [hv, he]
+  · rw [if_neg (fun h => ho (hout.mp h))]
+    have he : v ≠ Function.update w j 2 := fun he => ho (heq.mpr he).1
+    simp [he]
 
 theorem raiseOne_embed_action {L : ℕ} (j : Fin L) (ψ : Word L → ℂ)
     (w : Word L) :
