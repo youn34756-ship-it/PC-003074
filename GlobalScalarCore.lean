@@ -24,7 +24,9 @@ theorem pairRingSite_shift {m : ℕ} [NeZero m]
     pairRingSite (t+(i:ZMod m)) a =
       pairRingSite t 0 + ((2*i+a.val:ℕ):ZMod (2*m)) := by
   have hv : (t+(i:ZMod m)).val = (t.val+i)%m := by
-    rw [← ZMod.natCast_zmod_val t,← Nat.cast_add,ZMod.val_natCast]
+    calc
+      _ = (((t.val+i : ℕ) : ZMod m)).val := by rw [Nat.cast_add,ZMod.natCast_zmod_val]
+      _ = _ := ZMod.val_natCast _ _
   unfold pairRingSite
   rw [hv]
   have hm := Nat.mod_add_div (t.val+i) m
@@ -36,7 +38,11 @@ theorem pairRingSite_shift {m : ℕ} [NeZero m]
   push_cast at hc ⊢
   simp only [hz,zero_mul,add_zero] at hc
   change (2:ZMod (2*m))*(((t.val+i)%m : ℕ):ZMod (2*m))+(a.val:ZMod (2*m)) = _
-  simpa only [Fin.val_zero,Nat.cast_zero,add_zero,mul_add,add_assoc] using hc
+  calc
+    _ = (2:ZMod (2*m))*((t.val:ℕ):ZMod (2*m)) +
+        (2:ZMod (2*m))*(i:ZMod (2*m)) + (a.val:ZMod (2*m)) := by
+      simpa only [mul_add,add_assoc] using hc
+    _ = _ := by simp only [Fin.val_zero,Nat.cast_zero,add_zero]; ring
 
 /-- Reindexing by the pairing bijection induces a bijection of all words. -/
 def blockRingWord (m : ℕ) [NeZero m] [NeZero (2*m)] :
@@ -206,9 +212,7 @@ theorem scalarDensity_stable {m n r : ℕ}
   ext h
   rw [scalarSpace_preimage_iff,scalarSpace_preimage_iff,
     commonScalar_iff_shift_annihilator (by omega),commonScalar_iff_shift_annihilator (by omega)]
-  congr 1
-  funext e
-  apply propext
+  refine exists_congr (fun e => ?_)
   have hann (L : ℕ) (H : SpinOperator L) :
       (∀ j : ℕ, H.mulVec (towerKet L j) = 0) ↔
       ∀ z : ℂ, H.mulVec (rationalKet L z) = 0 := by
