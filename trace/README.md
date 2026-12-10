@@ -20,7 +20,9 @@ The redacted PDF is named `PC-003074-chat-redacted.pdf`. It retains all 17 pages
 
 - [First redacted HTML excerpt](chat_excerpt_01.md).
 - [Second redacted HTML excerpt](chat_excerpt_02.md).
-- [Public commit and selected CI evidence](github_evidence.json).
+- [Public commit and selected CI evidence](github_evidence.json): 100 development commits and seven selected CI runs.
+- [Historical CI shell commands and outputs](ci-command-output.log): actual retrieved command/output groups from nine original workflow runs, including intermediate failures, successful independent Lean compilation, the comparator mismatch and subsequent acceptance, and the final A/L4/1 checker replay. Runner setup and unrelated metadata are omitted; this is an execution evidence supplement, not an original AI tool-call transcript.
+- [Organizer-hosted A/L4/1 verdict](https://github.com/OpenRSI-Foundation/physics-commons/issues/427#issuecomment-7566384186): the separate official server check accepted the registered theorem.
 - [Work log](../log.md).
 - [Standalone verified solution](../submission/Solution.lean).
 - [Original checker JSON](../check_output.txt).
